@@ -1,0 +1,199 @@
+@property --accent        { syntax: "<color>"; inherits: true; initial-value: #1db954; }
+@property --accent-active { syntax: "<color>"; inherits: true; initial-value: #1ed760; }
+
+:root, .encore-dark-theme {
+    transition: --accent .8s, --accent-active .8s;
+    --glass: #0a0b0d;
+    --border-radius-1: 8px;
+    --line: rgba(255, 255, 255, .08);
+    --background-base: #0a0b0d;
+    --background-highlight: rgba(255, 255, 255, .06);
+    --background-press: rgba(255, 255, 255, .03);
+    --background-elevated-base: #16181c;
+    --background-elevated-highlight: #1e2126;
+    --background-tinted-base: rgba(255, 255, 255, .05);
+    --essential-bright-accent: var(--accent);
+    --text-bright-accent: var(--accent-active);
+}
+
+/* backdrop (fed by accent.js) */
+html, body { background: #07080a !important; }
+div:has(> #main-view) { position: relative; z-index: 1; background: transparent !important; }
+
+/* flat glass panels */
+#main-view,
+#Desktop_LeftSidebar_Id,
+.Root__right-sidebar {
+    background: var(--glass) !important;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+aside[data-testid="now-playing-bar"],
+.Root__now-playing-bar {
+    background: var(--glass) !important;
+    border: 1px solid var(--line);
+    border-radius: var(--border-radius-1) !important;
+}
+
+/* cards */
+[data-encore-id="card"] {
+    background: rgba(255, 255, 255, .035) !important;
+    border: 0 !important;
+    border-radius: 8px;
+    transition: background .35s ease, box-shadow .35s ease;
+}
+[data-encore-id="card"]:hover {
+    background: color-mix(in srgb, var(--accent) 12%, rgba(255, 255, 255, .05)) !important;
+    box-shadow: 0 6px 24px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* rows */
+[data-testid="tracklist-row"] { border-radius: 6px; transition: background .3s ease; }
+[data-testid="tracklist-row"]:hover { background: color-mix(in srgb, var(--accent) 10%, rgba(255, 255, 255, .04)) !important; }
+
+/* progress / volume */
+[data-testid="playback-progressbar"],
+[data-testid="progress-bar"],
+[data-testid="volume-bar"] {
+    --fg-color: var(--accent) !important;
+    --bg-color: rgba(255, 255, 255, .22) !important;
+    --progress-bar-height: 4px;
+}
+
+::selection { background: var(--accent); color: #000; }
+
+.os-theme-spotify.os-host-transition > .os-scrollbar-vertical > .os-scrollbar-track > .os-scrollbar-handle {
+    border-radius: 2px;
+    background-color: var(--spice-text);
+    opacity: 25%;
+}
+
+/* pinned cover (accent.js) */
+#cover-pop {
+    position: fixed;
+    left: 14px;
+    bottom: 94px;
+    width: 280px;
+    height: 280px;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .35s ease, transform .35s ease;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, .6);
+    border-radius: 6px;
+}
+#cover-pop img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+    opacity: 0;
+    transition: opacity .7s ease;
+}
+#cover-pop img.in { opacity: 1; }
+
+body.cover-pinned #cover-pop { opacity: 1; transform: none; pointer-events: auto; cursor: pointer; }
+body.cover-pinned [data-cover-slot] { display: none !important; }
+
+/* accent on Spotify's green "bright accent" buttons (play buttons, device bar) */
+.encore-bright-accent-set {
+    --background-base: var(--accent) !important;
+    --background-highlight: var(--accent-active) !important;
+    --background-press: var(--accent) !important;
+    --background-tinted-base: var(--accent) !important;
+    --background-tinted-highlight: var(--accent-active) !important;
+    --text-base: #000 !important;
+    --text-subdued: rgba(0, 0, 0, .7) !important;
+    --essential-base: #000 !important;
+}
+[data-testid="connect-bar"], .main-connectBar-connectBar { background: var(--accent) !important; color: #000 !important; }
+
+/* simplified top bar */
+button[aria-label^="What"],
+button[aria-label="Friend Activity"],
+button[aria-label="Browse"] { display: none !important; }
+
+/* narrower top bar */
+[role="search"] { max-width: 340px !important; }
+
+/* home banner */
+[data-testid*="banner" i],
+[data-testid*="home-ads" i],
+[class*="home-ads" i] { display: none !important; }
+
+/* fullscreen lyrics toggle (fullscreen.js) */
+html.fs div:has(> #main-view) { grid-template: "main-view" 1fr / 1fr !important; gap: 0 !important; padding: 0 !important; }
+html.fs div:has(> #main-view) > *:not(#main-view) { display: none !important; }
+html.fs #main-view { grid-area: main-view !important; grid-row-end: unset !important; border: 0; border-radius: 0; }
+html.fs #cover-pop { display: none; }
+
+#fs-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    color: var(--spice-subtext);
+    cursor: pointer;
+    transition: color .2s;
+}
+#fs-toggle:hover { color: var(--spice-text); }
+
+/* rounded images (low specificity so circles keep their own radius) */
+:where(#main-view, #Desktop_LeftSidebar_Id, aside) img {
+    border-radius: 6px;
+}
+
+/* hide Made For shelves */
+section[aria-label^="Made For"] { display: none !important; }
+
+/* liked button follows accent */
+#_R_G *:not([fill="none"]) { fill: var(--accent) !important; }
+#_R_G *:not([stroke="none"]) { stroke: var(--accent); }
+[data-testid="add-button"][aria-checked="true"] { color: var(--accent); }
+
+/* oneko */
+[data-testid="playback-progressbar"] { position: relative; }
+[data-testid="playback-progressbar"]::before {
+    content: "";
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    bottom: calc(100% - 7px);
+    right: 10px;
+    image-rendering: pixelated;
+    background-image: url("assets/oneko.gif");
+    animation: oneko 1s infinite;
+    pointer-events: none;
+}
+@keyframes oneko {
+    0%, 50% { background-position: -64px 0; }
+    50.0001%, 100% { background-position: -64px -32px; }
+}
+
+/* blurred cover backdrop (accent.js, Alt+B toggles) */
+.bd {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: center / cover no-repeat;
+    filter: blur(45px) saturate(1.3);
+    transform: scale(1.2);
+    opacity: 0;
+    transition: opacity 1.1s ease;
+    will-change: opacity;
+    pointer-events: none;
+}
+.bd.on { opacity: 1; }
+html.bd-on #main-view { background: rgba(10, 11, 13, .8) !important; }
+html.bd-on #main-view section,
+html.bd-on #main-view [class*="legacy-list-row"] {
+    --background-base: transparent;
+    background: transparent !important;
+}
