@@ -1,8 +1,11 @@
 @property --accent        { syntax: "<color>"; inherits: true; initial-value: #1db954; }
 @property --accent-active { syntax: "<color>"; inherits: true; initial-value: #1ed760; }
 
-:root, .encore-dark-theme {
-    transition: --accent .8s, --accent-active .8s;
+:root { transition: --accent .8s, --accent-active .8s; }
+
+:root:not(.is-profile),
+:root:not(.is-profile) .encore-dark-theme,
+:root.encore-dark-theme:not(.is-profile) {
     --glass: #0a0b0d;
     --border-radius-1: 8px;
     --line: rgba(255, 255, 255, .08);
@@ -21,7 +24,7 @@ html, body { background: #07080a !important; }
 div:has(> #main-view) { position: relative; z-index: 1; background: transparent !important; }
 
 /* flat glass panels */
-#main-view,
+html:not(.is-profile) #main-view,
 #Desktop_LeftSidebar_Id,
 .Root__right-sidebar {
     background: var(--glass) !important;
@@ -36,13 +39,13 @@ aside[data-testid="now-playing-bar"],
 }
 
 /* cards */
-[data-encore-id="card"] {
+html:not(.is-profile) [data-encore-id="card"] {
     background: rgba(255, 255, 255, .035) !important;
     border: 0 !important;
     border-radius: 8px;
     transition: background .35s ease, box-shadow .35s ease;
 }
-[data-encore-id="card"]:hover {
+html:not(.is-profile) [data-encore-id="card"]:hover {
     background: color-mix(in srgb, var(--accent) 12%, rgba(255, 255, 255, .05)) !important;
     box-shadow: 0 6px 24px color-mix(in srgb, var(--accent) 14%, transparent);
 }
@@ -191,9 +194,10 @@ section[aria-label^="Made For"] { display: none !important; }
     pointer-events: none;
 }
 .bd.on { opacity: 1; }
-html.bd-on #main-view { background: rgba(10, 11, 13, .8) !important; }
-html.bd-on #main-view section,
-html.bd-on #main-view [class*="legacy-list-row"] {
+html.bd-on:not(.is-profile) #main-view { background: rgba(10, 11, 13, .8) !important; }
+html.bd-on:not(.is-profile) #main-view section,
+html.bd-on:not(.is-profile) #main-view [class*="legacy-list-row"] {
     --background-base: transparent;
     background: transparent !important;
 }
+html.is-profile .bd { opacity: 0 !important; }

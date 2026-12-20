@@ -34,7 +34,6 @@ css = f":root,.encore-dark-theme{{{spice}{native}}}\n".encode() + (HERE / "user.
 tags = "".join(f'<script src="extensions/{e.name}"></script>' for e in EXTS).encode()
 greens = [(re.compile(rb"#1ed760", re.I), b"var(--accent-active)"), (re.compile(rb"#3be477", re.I), b"var(--accent-active)"),
           (re.compile(rb"#1db954", re.I), b"var(--accent)"), (re.compile(rb"#169c46", re.I), b"var(--accent)")]
-swap = {b"#121212": f"#{c['main']}".encode(), b"#181818": f"#{c['card']}".encode()}
 
 with zipfile.ZipFile(BAK) as zin:
     names = zin.namelist()
@@ -44,8 +43,6 @@ with zipfile.ZipFile(BAK) as zin:
         for item in zin.infolist():
             data = zin.read(item.filename)
             if item.filename in css_files:
-                for a, b in swap.items():
-                    data = data.replace(a, b)
                 for rx, b in greens:
                     data = rx.sub(b, data)
             elif item.filename == "index.html":

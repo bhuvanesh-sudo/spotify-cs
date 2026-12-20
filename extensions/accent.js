@@ -189,4 +189,13 @@
     try { localStorage.setItem("bdOff", on ? "" : "1"); } catch {}
     if (on) setBackdrop(lastBd); else layers.forEach(l => l.classList.remove("on"));
   });
+
+  // profile pages keep stock Spotify colours
+  const checkPage = () => {
+    const head = (document.querySelector("#main-view main")?.textContent || "").slice(0, 80);
+    html.classList.toggle("is-profile", /^\/user\//.test(location.pathname) || head.includes("Profile"));
+  };
+  checkPage();
+  setInterval(checkPage, 700);
+  addEventListener("popstate", checkPage);
 })();
