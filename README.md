@@ -2,7 +2,7 @@
 
 A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's UI bundle with a colour scheme, some CSS, and a few small JS extensions. No extra tools are needed beyond Python.
 
-![Screenshot](assets/screenshot.png)
+![Screenshot](assets/screenshot1.png)
 
 ## Features
 
