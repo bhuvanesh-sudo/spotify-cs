@@ -1,0 +1,192 @@
+(() => {
+  const FALLBACK = ["#1db954", "#1ed760"];
+  const root = document.documentElement.style;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 48;
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  const log = (...a) => console.log("[accent]", ...a);
+  const WIDGET = 'aside[data-testid="now-playing-bar"] img[data-testid="cover-art-image"]';
+  const ANY = 'img[data-testid="cover-art-image"]';
+  const BOXES = 'aside';
+  let last = "";
+
+  const toHsl = (r, g, b) => {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return [0, 0, l];
+    const s = d / (1 - Math.abs(2 * l - 1));
+    const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [((h * 60) + 360) % 360, s, l];
+  };
+  const hex = (h, s, l) => {
+    const a = s * Math.min(l, 1 - l);
+    const f = n => {
+      const k = (n + h / 30) % 12;
+      return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0");
+    };
+    return `#${f(0)}${f(8)}${f(4)}`;
+  };
+
+  // blurred cover backdrop: two layers, decoded before crossfading
+  const html = document.documentElement;
+  const bdEnabled = () => { try { return localStorage.getItem("bdOff") !== "1"; } catch { return true; } };
+  if (bdEnabled()) html.classList.add("bd-on");
+  const layers = [0, 1].map(() => {
+    const d = document.createElement("div");
+    d.className = "bd";
+    document.body.prepend(d);
+    return d;
+  });
+  const bcv = document.createElement("canvas");
+  bcv.width = bcv.height = 128;
+  const bctx = bcv.getContext("2d");
+  const backdrop = img => { bctx.drawImage(img, 0, 0, 128, 128); return bcv.toDataURL("image/jpeg", .85); };
+  let cur = 0, lastBd = "", bdTok = 0;
+  const setBackdrop = async bd => {
+    if (!bd || !html.classList.contains("bd-on")) return;
+    const id = ++bdTok;
+    const im = new Image();
+    im.src = bd;
+    try { await im.decode(); } catch {}
+    if (id !== bdTok) return;
+    const next = layers[1 - cur];
+    next.style.backgroundImage = `url("${bd}")`;
+    requestAnimationFrame(() => {
+      next.classList.add("on");
+      layers[cur].classList.remove("on");
+      cur = 1 - cur;
+    });
+  };
+
+  const apply = (a, b, bd) => {
+    root.setProperty("--accent", a);
+    root.setProperty("--accent-active", b);
+    if (bd) { lastBd = bd; setBackdrop(bd); }
+  };
+
+  const extract = img => {
+    try {
+      ctx.clearRect(0, 0, 48, 48);
+      ctx.drawImage(img, 0, 0, 48, 48);
+      const bd = backdrop(img);
+      const d = ctx.getImageData(0, 0, 48, 48).data;
+      const w = new Float32Array(36), sh = new Float32Array(36), ss = new Float32Array(36);
+      for (let i = 0; i < d.length; i += 4) {
+        const [h, s, l] = toHsl(d[i], d[i + 1], d[i + 2]);
+        if (l < .12 || l > .92 || s < .12) continue;
+        const k = Math.floor(h / 10) % 36, wt = s * (1 - Math.abs(2 * l - 1));
+        w[k] += wt; sh[k] += h * wt; ss[k] += s * wt;
+      }
+      let k = 0;
+      for (let i = 1; i < 36; i++) if (w[i] > w[k]) k = i;
+      if (w[k] < 0.8) return apply(...FALLBACK, bd);
+      const h = sh[k] / w[k], s = Math.max(.5, Math.min(.9, ss[k] / w[k]));
+      apply(hex(h, s, .58), hex(h, s, .66), bd);
+    } catch (e) { log("extract failed", e.message); apply(...FALLBACK); }
+  };
+
+  const viaFetch = async src => {
+    const r = await fetch(src, { cache: "reload" });
+    extract(await createImageBitmap(await r.blob()));
+  };
+
+  const load = src => {
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => extract(im);
+    im.onerror = () => viaFetch(src).catch(e => { log("fetch failed", e.message); apply(...FALLBACK); });
+    im.src = src;
+  };
+
+  // pinned big cover (crossfades between songs)
+  const pop = document.createElement("div");
+  pop.id = "cover-pop";
+  document.body.appendChild(pop);
+  const hi = s => s.replace(/ab67616d0000[0-9a-f]{4}/, "ab67616d0000b273");
+  const pinned = () => document.body.classList.contains("cover-pinned");
+  let popSrc = "", popTok = 0;
+  const show = src => {
+    const u = hi(src);
+    if (u === popSrc) return;
+    popSrc = u;
+    const id = ++popTok;
+    const im = new Image();
+    im.onerror = () => { if (im.src !== src) { im.onerror = null; im.src = src; } };
+    im.onload = () => {
+      if (id !== popTok) return;
+      (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => {
+        if (id !== popTok) return;
+        const first = !pop.children.length;
+        pop.appendChild(im);
+        if (first) im.style.transition = "none";
+        void im.offsetWidth;
+        im.classList.add("in");
+        if (first) requestAnimationFrame(() => (im.style.transition = ""));
+        const old = [...pop.children].filter(x => x !== im);
+        setTimeout(() => old.forEach(x => x.remove()), 800);
+      });
+    };
+    im.src = u;
+  };
+  const setPin = on => {
+    document.body.classList.toggle("cover-pinned", on);
+    try { localStorage.setItem("coverPinned", on ? "1" : ""); } catch {}
+    if (on && last) show(last);
+  };
+  try { if (localStorage.getItem("coverPinned")) document.body.classList.add("cover-pinned"); } catch {}
+  pop.addEventListener("click", () => setPin(false));
+
+  window.addEventListener("click", e => {
+    const img = document.querySelector(WIDGET);
+    if (!img) return;
+    const r = img.getBoundingClientRect();
+    if (r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      e.stopPropagation();
+      e.preventDefault();
+      setPin(!pinned());
+    }
+  }, true);
+
+  // song-change fade (opacity only; Spotify already animates the bar thumbnail)
+  const fade = el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
+  let lastText = 0;
+  document.addEventListener("load", e => {
+    const t = e.target;
+    if (!(t instanceof HTMLImageElement) || t.dataset.testid !== "cover-art-image") return;
+    const box = t.closest(BOXES);
+    if (!box) return;
+    const inBar = box.matches('[data-testid="now-playing-bar"]');
+    if (!inBar && t.clientWidth < 150) return;
+    if (!inBar) fade(t);
+    if (performance.now() - lastText < 400) return;
+    lastText = performance.now();
+    box.querySelectorAll('a[href*="/track/"], a[href*="/artist/"], a[href*="/album/"]').forEach(fade);
+  }, true);
+
+  const tagSlot = () => {
+    const img = document.querySelector(WIDGET);
+    if (!img || img.closest("[data-cover-slot]")) return;
+    let el = img;
+    while (el.parentElement && !el.parentElement.innerText.trim()) el = el.parentElement;
+    el.setAttribute("data-cover-slot", "");
+  };
+
+  setInterval(() => {
+    tagSlot();
+    const src = (document.querySelector(WIDGET) || document.querySelector(ANY))?.src
+      || navigator.mediaSession?.metadata?.artwork?.slice(-1)[0]?.src;
+    if (!src || src === last) return;
+    last = src;
+    log("cover", src);
+    load(src);
+    if (pinned()) show(src);
+  }, 400);
+
+  addEventListener("keydown", e => {
+    if (!(e.altKey && e.key.toLowerCase() === "b")) return;
+    e.preventDefault();
+    const on = html.classList.toggle("bd-on");
+    try { localStorage.setItem("bdOff", on ? "" : "1"); } catch {}
+    if (on) setBackdrop(lastBd); else layers.forEach(l => l.classList.remove("on"));
+  });
+})();
