@@ -2,7 +2,7 @@
 
 A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's UI bundle with a colour scheme, some CSS, and a few small JS extensions. No extra tools are needed beyond Python.
 
-![Screenshot](assets/screenshot.png)
+![Screenshot](docs/screenshot.png)
 
 ## Features
 
@@ -22,8 +22,9 @@ spotify-cs/
 ├── color.ini       # base colour palette
 ├── user.css        # styling
 ├── assets/
-│   ├── oneko.gif
-│   └── screenshot1.png
+│   └── oneko.gif
+├── docs/
+│   └── screenshot.png
 └── extensions/
     ├── accent.js      # cover-art accent colour, backdrop, pinned cover
     ├── header.js      # clears page header tints
@@ -43,13 +44,15 @@ Requires Windows, Python 3, and the regular (non-Store) Spotify desktop app.
    ```
 3. Open Spotify again once the script prints `done`.
 
-The first run saves a backup of Spotify's original UI file (`xpui.spa.bak`) in `%APPDATA%\Spotify\Apps`.
+The script saves a backup of Spotify's original UI file (`xpui.spa.bak`) in `%APPDATA%\Spotify\Apps`, and refreshes it whenever Spotify has updated.
 
 ## Restore the original look
 
 ```
 python patch.py restore
 ```
+
+This puts back the original UI file and deletes the backup. Running `python patch.py` afterwards starts fresh.
 
 ## Customising
 
@@ -60,6 +63,9 @@ python patch.py restore
 
 ## Notes
 
-- Spotify updates will overwrite the patch. Just run `python patch.py` again.
+- Spotify updates will overwrite the patch. Just run `python patch.py` again; it takes a fresh backup of the new version automatically.
 - Several rules rely on Spotify's current internal layout (`#main-view`, `data-testid` attributes), so an update may break some of them.
-- This modifies Spotify's local files and isn't affiliated with Spotify.
+
+## Disclaimer
+
+This project is not affiliated with, endorsed by, or supported by Spotify. It modifies Spotify's local application files, which Spotify's Terms of Service may prohibit, so use it at your own risk. It only changes the interface on your own machine and doesn't touch your account or Spotify's servers, but Spotify has not approved this and could act against modified clients. Keep a way to get the stock app back: `python patch.py restore`, or reinstall Spotify.
