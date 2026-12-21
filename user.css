@@ -39,16 +39,17 @@ aside[data-testid="now-playing-bar"],
 }
 
 /* cards */
-html:not(.is-profile) [data-encore-id="card"] {
-    background: rgba(255, 255, 255, .035) !important;
+[data-encore-id="card"] {
+    background: transparent !important;
     border: 0 !important;
     border-radius: 8px;
     transition: background .35s ease, box-shadow .35s ease;
 }
-html:not(.is-profile) [data-encore-id="card"]:hover {
-    background: color-mix(in srgb, var(--accent) 12%, rgba(255, 255, 255, .05)) !important;
-    box-shadow: 0 6px 24px color-mix(in srgb, var(--accent) 14%, transparent);
+[data-encore-id="card"]:hover {
+    background: color-mix(in srgb, var(--accent) 16%, transparent) !important;
 }
+[data-encore-id="card"]:hover::before,
+[data-encore-id="card"]:hover::after { background: transparent !important; }
 
 /* rows */
 [data-testid="tracklist-row"] { border-radius: 6px; transition: background .3s ease; }
@@ -127,11 +128,11 @@ button[aria-label="Browse"] { display: none !important; }
 [data-testid*="home-ads" i],
 [class*="home-ads" i] { display: none !important; }
 
-/* fullscreen lyrics toggle (fullscreen.js) */
+/* fullscreen lyrics toggle (fullscreen.js) 
 html.fs div:has(> #main-view) { grid-template: "main-view" 1fr / 1fr !important; gap: 0 !important; padding: 0 !important; }
 html.fs div:has(> #main-view) > *:not(#main-view) { display: none !important; }
 html.fs #main-view { grid-area: main-view !important; grid-row-end: unset !important; border: 0; border-radius: 0; }
-html.fs #cover-pop { display: none; }
+html.fs #cover-pop { display: none; }*/
 
 #fs-toggle {
     display: inline-flex;
@@ -194,10 +195,27 @@ section[aria-label^="Made For"] { display: none !important; }
     pointer-events: none;
 }
 .bd.on { opacity: 1; }
-html.bd-on:not(.is-profile) #main-view { background: rgba(10, 11, 13, .8) !important; }
-html.bd-on:not(.is-profile) #main-view section,
-html.bd-on:not(.is-profile) #main-view [class*="legacy-list-row"] {
+html.bd-on #main-view { background: transparent !important; }
+.bd::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 11, 13, .8);
+}
+html.bd-on #main-view section,
+html.bd-on #main-view [class*="legacy-list-row"] {
     --background-base: transparent;
     background: transparent !important;
 }
-html.is-profile .bd { opacity: 0 !important; }
+
+/* page header tint removed so the backdrop shows through (header.js) */
+[data-nohdr],
+[data-nohdr]::before,
+[data-nohdr]::after { background: none !important; }
+
+/* page transition */
+@keyframes page-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: none; }
+}
+#main-view main { animation: page-in .35s cubic-bezier(.2, .7, .2, 1); }
