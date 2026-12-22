@@ -1,1 +1,4 @@
 features/
+__pycache__/
+docs/superpowers/
+folders/

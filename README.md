@@ -2,17 +2,21 @@
 
 A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's UI bundle with a colour scheme, some CSS, and a few small JS extensions. No extra tools are needed beyond Python.
 
-![Screenshot](docs/screenshot1.png)
+![Screenshot](docs/image.png)
 
 ## Features
 
 - **Dark theme** with flat, bordered panels and rounded cards
 - **Dynamic accent colour** pulled from the current track's cover art, with a smooth transition between songs
 - **Blurred cover backdrop** behind the main view and the gaps between panels (toggle with `Alt+B`); page header tints are removed so the backdrop shows through
+- **Settings panel** (`Alt+S`): switch parts of the look on or off, and bring back anything the theme hides, without patching again
+- **Now-playing mode**: after a minute without input (off by default, switch it on with `Alt+S`), Spotify fades away and leaves the cover, title and cat; `Alt+N` starts it right away, any input ends it
+- **Playlist folder covers**: put a picture in `folders/` named after the playlist folder
+- **Picture headers** on artists, On Repeat and mixes melt into the backdrop and fade as you scroll
 - **Pinned cover**: click the small cover in the player bar to pin a large one above it; click the large cover to unpin
 - **Page transitions** when switching pages
-- **Simplified top bar**: bell, friend activity and Browse buttons hidden, narrower search box
-- **oneko** cat that runs along the player bar
+- **Hidden top bar**: slides down when you hover the top edge where its buttons are; bell, friend activity and Browse are hidden
+- **oneko** cat that scratches, dashes along the player bar and runs laps around the window; click it to send it to sleep on the bar, click again to wake it
 
 ## Project structure
 
@@ -23,26 +27,31 @@ spotify-cs/
 ├── user.css        # styling
 ├── assets/
 │   └── oneko.gif
+├── folders/        # covers for playlist folders, e.g. Chill.jpg for "Chill"
 ├── docs/
 │   └── screenshot.png
 └── extensions/
     ├── accent.js      # cover-art accent colour, backdrop, pinned cover
-    ├── header.js      # clears page header tints
+    ├── cat.js         # the cat
+    ├── folders.js     # playlist folder covers
+    ├── header.js      # clears page header tints, plays page transitions
+    ├── nowplaying.js  # now-playing mode
+    ├── panels.js      # clean switch between queue and now playing
+    ├── settings.js    # settings panel
+    └── topbar.js      # hidden top bar and window buttons
 ```
 
 ## Install
 
 Requires Windows, Python 3, and the regular (non-Store) Spotify desktop app.
 
-1. Close Spotify completely:
-   ```
-   taskkill /f /im spotify.exe
-   ```
-2. From the project folder, run:
-   ```
-   python patch.py
-   ```
-3. Open Spotify again once the script prints `done`.
+From the project folder, run:
+
+```
+python patch.py
+```
+
+If Spotify is open, the script closes it, applies the theme and opens it again. It then lists any part of the theme that may not work in your Spotify version.
 
 The script saves a backup of Spotify's original UI file (`xpui.spa.bak`) in `%APPDATA%\Spotify\Apps`, and refreshes it whenever Spotify has updated.
 
@@ -52,14 +61,15 @@ The script saves a backup of Spotify's original UI file (`xpui.spa.bak`) in `%AP
 python patch.py restore
 ```
 
-This puts back the original UI file and deletes the backup. Running `python patch.py` afterwards starts fresh.
+This puts back the original UI file and deletes the backup, closing and reopening Spotify if needed. Running `python patch.py` afterwards starts fresh.
 
 ## Customising
 
 - **Colours:** edit `color.ini`, then run `python patch.py` again.
 - **Styling:** edit `user.css`, then run `python patch.py` again.
+- **Folder covers:** put pictures in `folders/`, named after your playlist folders (`Chill.jpg` for "Chill"; capitals don't matter), then run `python patch.py` again. Leave out characters Windows doesn't allow in file names, so "Rock / Metal" is `Rock Metal.jpg`.
 - **Add or remove features:** every `.js` file in `extensions/` is loaded automatically, so add or delete files there. Anything left in that folder still runs.
-- **Backdrop strength:** change the `.8` in the `.bd::after` rule of `user.css` (lower shows more of the cover).
+- **Look and hidden parts:** press `Alt+S` in Spotify. Changes apply at once and are remembered.
 
 ## Notes
 
