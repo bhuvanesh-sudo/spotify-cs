@@ -29,7 +29,8 @@ spotify-cs/
 │   └── oneko.gif
 ├── folders/        # covers for playlist folders, e.g. Chill.jpg for "Chill"
 ├── docs/
-│   └── preview.png
+│   ├── preview.png
+│   └── settings.png
 └── extensions/
     ├── accent.js      # cover-art accent colour, backdrop, pinned cover
     ├── cat.js         # the cat
@@ -69,7 +70,12 @@ This puts back the original UI file and deletes the backup, closing and reopenin
 - **Styling:** edit `user.css`, then run `python patch.py` again.
 - **Folder covers:** put pictures in `folders/`, named after your playlist folders (`Chill.jpg` for "Chill"; capitals don't matter), then run `python patch.py` again. Leave out characters Windows doesn't allow in file names, so "Rock / Metal" is `Rock Metal.jpg`.
 - **Add or remove features:** every `.js` file in `extensions/` is loaded automatically, so add or delete files there. Anything left in that folder still runs.
-- **Look and hidden parts:** press `Alt+S` in Spotify. Changes apply at once and are remembered.
+
+### Theme settings
+
+Press `Alt+S` in Spotify to switch parts of the look on or off and bring back anything the theme hides. Changes apply at once and are remembered.
+
+![Theme settings panel](docs/settings.png)
 
 ## Notes
 
