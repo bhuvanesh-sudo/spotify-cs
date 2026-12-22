@@ -2,7 +2,7 @@
 
 A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's UI bundle with a colour scheme, some CSS, and a few small JS extensions. No extra tools are needed beyond Python.
 
-![Screenshot](docs/image.png)
+![Screenshot](docs/preview.png)
 
 ## Features
 
@@ -29,7 +29,7 @@ spotify-cs/
 │   └── oneko.gif
 ├── folders/        # covers for playlist folders, e.g. Chill.jpg for "Chill"
 ├── docs/
-│   └── screenshot.png
+│   └── preview.png
 └── extensions/
     ├── accent.js      # cover-art accent colour, backdrop, pinned cover
     ├── cat.js         # the cat
