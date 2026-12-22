@@ -1,5 +1,5 @@
 (() => {
-  const FALLBACK = ["#1db954", "#1ed760"];
+  const FALLBACK = ["#e8e4da", "#f5f2ea"]; // off-white, for covers with no real colour
   const root = document.documentElement.style;
   const cv = document.createElement("canvas");
   cv.width = cv.height = 48;
@@ -29,8 +29,7 @@
 
   // blurred cover backdrop: two layers, decoded before crossfading
   const html = document.documentElement;
-  const bdEnabled = () => { try { return localStorage.getItem("bdOff") !== "1"; } catch { return true; } };
-  if (bdEnabled()) html.classList.add("bd-on");
+  html.classList.add("bd-on"); // settings.js takes it off again if the backdrop is switched off
   const layers = [0, 1].map(() => {
     const d = document.createElement("div");
     d.className = "bd";
@@ -40,7 +39,16 @@
   const bcv = document.createElement("canvas");
   bcv.width = bcv.height = 128;
   const bctx = bcv.getContext("2d");
-  const backdrop = img => { bctx.drawImage(img, 0, 0, 128, 128); return bcv.toDataURL("image/jpeg", .85); };
+  // blur, zoom and darken once here at 128px, so the window only has one plain image to draw
+  const DIM = .8; // higher is darker; the settings panel overrides it
+  const backdrop = img => {
+    bctx.filter = "blur(3.6px) saturate(1.3)";
+    bctx.drawImage(img, -13, -13, 154, 154);
+    bctx.filter = "none";
+    bctx.fillStyle = `rgba(10, 11, 13, ${html.dataset.dim || DIM})`;
+    bctx.fillRect(0, 0, 128, 128);
+    return bcv.toDataURL("image/png");
+  };
   let cur = 0, lastBd = "", bdTok = 0;
   const setBackdrop = async bd => {
     if (!bd || !html.classList.contains("bd-on")) return;
@@ -58,9 +66,16 @@
     });
   };
 
-  const apply = (a, b, bd) => {
+  let fromCover = FALLBACK;
+  const paint = () => {
+    const fixed = html.dataset.accent;
+    const [a, b] = fixed ? [fixed, `color-mix(in srgb, ${fixed} 85%, white)`] : fromCover;
     root.setProperty("--accent", a);
     root.setProperty("--accent-active", b);
+  };
+  const apply = (a, b, bd) => {
+    fromCover = [a, b];
+    paint();
     if (bd) { lastBd = bd; setBackdrop(bd); }
   };
 
@@ -87,7 +102,8 @@
 
   const viaFetch = async src => {
     const r = await fetch(src, { cache: "reload" });
-    extract(await createImageBitmap(await r.blob()));
+    const bmp = await createImageBitmap(await r.blob());
+    try { extract(bmp); } finally { bmp.close(); }
   };
 
   const load = src => {
@@ -138,7 +154,7 @@
 
   window.addEventListener("click", e => {
     const img = document.querySelector(WIDGET);
-    if (!img) return;
+    if (!img || e.target.closest?.("#cat")) return;
     const r = img.getBoundingClientRect();
     if (r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
       e.stopPropagation();
@@ -182,12 +198,14 @@
     if (pinned()) show(src);
   }, 400);
 
-  addEventListener("keydown", e => {
-    if (!(e.altKey && e.key.toLowerCase() === "b")) return;
-    e.preventDefault();
-    const on = html.classList.toggle("bd-on");
-    try { localStorage.setItem("bdOff", on ? "" : "1"); } catch {}
-    if (on) setBackdrop(lastBd); else layers.forEach(l => l.classList.remove("on"));
+  addEventListener("cs:settings", e => {
+    const changed = id => e.detail.includes(id);
+    if ((changed("fixed") || changed("accent")) && (last || html.dataset.accent)) paint();
+    if (!last) return; // nothing playing yet: the first cover picks up the rest by itself
+    if (changed("dim")) load(last); // redraws the backdrop
+    else if (changed("backdrop")) {
+      if (html.classList.contains("bd-on")) setBackdrop(lastBd); else layers.forEach(l => l.classList.remove("on"));
+    }
   });
 
   // profile pages keep stock Spotify colours
@@ -195,7 +213,17 @@
     const head = (document.querySelector("#main-view main")?.textContent || "").slice(0, 80);
     html.classList.toggle("is-profile", /^\/user\//.test(location.pathname) || head.includes("Profile"));
   };
-  checkPage();
-  setInterval(checkPage, 700);
-  addEventListener("popstate", checkPage);
+  // reading textContent is expensive on big playlists, so only do it when the page changes;
+  // "cs:page" comes from header.js and covers page swaps that don't touch the URL
+  let path = "", retries = [];
+  const pageChanged = () => {
+    path = location.pathname;
+    retries.forEach(clearTimeout);
+    checkPage();
+    retries = [400, 1200].map(ms => setTimeout(checkPage, ms));
+  };
+  pageChanged();
+  setInterval(() => { if (location.pathname !== path) pageChanged(); }, 700);
+  addEventListener("popstate", pageChanged);
+  addEventListener("cs:page", pageChanged);
 })();
