@@ -47,13 +47,17 @@
   const buttons = force => {
     if (document.fullscreenElement) return;
     const on = wanted();
-    if (on === shown && !force) return;
-    shown = on;
-    call("SetButtonsVisibility", visibility(on));
+    if (on) resize(); // before they show, so they don't jump
+    if (on !== shown || force) call("SetButtonsVisibility", visibility(shown = on));
+    if (!on) resize();
   };
   const always = () => root.classList.contains("show-topbar"); // from the settings panel
-  const height = () => [8, always() ? 64 : HEIGHT];
-  const send = () => { call("UpdateTitlebarHeight", height()); buttons(true); };
+  // Hidden buttons still react to the mouse: Close would lie over the panel on the right. They're centred
+  // in the title bar, so while they're hidden it's made as low as possible, which moves them off the page
+  let tall = 0;
+  const height = () => [8, tall = always() ? 64 : wanted() ? HEIGHT : 1];
+  const resize = force => { const was = tall, h = height(); if (force || was !== tall) call("UpdateTitlebarHeight", h); };
+  const send = () => { resize(true); buttons(true); };
 
   // Spotify also makes these two calls itself, for example showing the buttons when the library expands.
   // Swap in what the bar's state calls for; every other call goes through untouched
