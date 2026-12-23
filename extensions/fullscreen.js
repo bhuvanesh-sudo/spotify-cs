@@ -129,7 +129,9 @@
     // lyrics move on line by line, which changes nothing here
     if (list.some(m => !m.target.closest?.("[data-full-lyrics], [data-full-back]"))) update();
   });
-  new MutationObserver(update).observe(root, { attributeFilter: ["data-transition"] });
+  // Spotify adds the view between setting "during" and drawing the next frame, so this is in time for its opening
+  // animation (attribute names are stored in lower case)
+  new MutationObserver(update).observe(root, { attributeFilter: ["data-transition", "data-cinema-npv-duringenter", "data-cinema-npv-postenter", "data-cinema-library-npv-duringenter"] });
   addEventListener("cs:settings", update);
   addEventListener("cs:backdrop", () => { if (box) paint(); });
   addEventListener("click", e => { if (e.isTrusted && e.target.closest?.('[role="radiogroup"] [role="radio"]') && box?.contains(e.target)) seen(); }, true);
