@@ -133,10 +133,9 @@ html:not(.show-whatsnew) button[aria-label^="What"],
 html:not(.show-friends) button[aria-label="Friend Activity"],
 html:not(.show-browse) button[aria-label="Browse"] { display: none !important; }
 
-/* hidden top bar (topbar.js): a thin black strip stays, the bar slides over the page.
-   Spotify's cinema view positions itself against the normal bar, so it is left alone there. */
+/* hidden top bar (topbar.js): a thin black strip stays, the bar slides over the page. */
 :root { --strip: 10px; } /* topbar.js adjusts this for zoom */
-html.nav-hide [data-navgrid]:not(:is([data-cinema-npv-preEnter],[data-cinema-npv-duringEnter],[data-cinema-npv-postEnter],[data-cinema-npv-preExit],[data-cinema-npv-duringExit],[data-cinema-library-npv-preEnter],[data-cinema-library-npv-duringEnter],[data-cinema-library-npv-postEnter],[data-cinema-library-npv-preExit],[data-cinema-library-npv-duringExit]), :is([data-cinema-npv-preEnter],[data-cinema-npv-duringEnter],[data-cinema-npv-postEnter],[data-cinema-npv-preExit],[data-cinema-npv-duringExit],[data-cinema-library-npv-preEnter],[data-cinema-library-npv-duringEnter],[data-cinema-library-npv-postEnter],[data-cinema-library-npv-preExit],[data-cinema-library-npv-duringExit]) *) {
+html.nav-hide [data-navgrid] {
     /* the two empty rows still add a gap each; when that is more than the strip, lift the page by the rest */
     --gaps: calc(2 * var(--panel-gap, 8px));
     --lift: max(0px, var(--gaps) - var(--strip));
@@ -151,7 +150,7 @@ html.nav-hide [data-navgrid]::before { /* the strip */
     height: var(--strip);
     background: #000;
 }
-html.nav-hide [data-nav]:not(:is([data-cinema-npv-preEnter],[data-cinema-npv-duringEnter],[data-cinema-npv-postEnter],[data-cinema-npv-preExit],[data-cinema-npv-duringExit],[data-cinema-library-npv-preEnter],[data-cinema-library-npv-duringEnter],[data-cinema-library-npv-postEnter],[data-cinema-library-npv-preExit],[data-cinema-library-npv-duringExit]) *) {
+html.nav-hide [data-nav] {
     position: absolute !important;
     grid-area: auto !important;
     inset: var(--lift, 0px) 0 auto 0;
@@ -161,7 +160,7 @@ html.nav-hide [data-nav]:not(:is([data-cinema-npv-preEnter],[data-cinema-npv-dur
     box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
     transition: transform .22s cubic-bezier(.2, .7, .2, 1), opacity .15s ease;
 }
-html.nav-hide:not(.nav-show) [data-nav]:not(:is([data-cinema-npv-preEnter],[data-cinema-npv-duringEnter],[data-cinema-npv-postEnter],[data-cinema-npv-preExit],[data-cinema-npv-duringExit],[data-cinema-library-npv-preEnter],[data-cinema-library-npv-duringEnter],[data-cinema-library-npv-postEnter],[data-cinema-library-npv-preExit],[data-cinema-library-npv-duringExit]) *) { transform: translateY(calc(-100% - var(--lift, 0px))); opacity: 0; pointer-events: none; }
+html.nav-hide:not(.nav-show) [data-nav] { transform: translateY(calc(-100% - var(--lift, 0px))); opacity: 0; pointer-events: none; }
 /* window-drag strip, minus the hover spots (topbar.js) so the page can see the mouse there */
 html.nav-hide:not(.nav-show) .body-drag-top { height: var(--strip) !important; }
 #nav-spots { display: none; }
@@ -272,6 +271,14 @@ html:not(.no-folder-covers) [data-folder-icon] {
 #cat[hidden], html.no-cat #cat { display: none; }
 #cat > div { position: absolute; inset: 0 0 7px; pointer-events: auto; cursor: pointer; }
 html.np #cat > div { pointer-events: none; }
+/* its tree in fullscreen (cattree.js) */
+#cat-tree { position: fixed; z-index: 6; pointer-events: none; animation: cat-tree-in .5s ease-out; }
+#cat-tree[hidden] { display: none; }
+#cat-tree canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+#cat-tree div { position: absolute; background: color-mix(in srgb, var(--accent) 88%, #fff); }
+#cat-tree .low { background: color-mix(in srgb, var(--accent) 70%, #000); }
+#cat-tree .ink { background: #16130f; }
+@keyframes cat-tree-in { from { opacity: 0; } }
 
 /* blurred cover backdrop: blurred, darkened and cropped once in accent.js (Alt+B toggles) */
 .bd {
@@ -385,6 +392,9 @@ html.np #full-cover, html.full-scrolled #full-cover { opacity: 0; }
 /* Spotify's own artwork and idle title, replaced by the above. Still there for the right-click menu */
 html.full-view:not(.full-lyrics) [data-full-media] > :nth-child(n + 2) { opacity: 0 !important; }
 
+/* Spotify shifts these up over its normal top bar, which isn't there while hidden (topbar.js) */
+html.nav-hide [data-full], html.nav-hide [data-full-side], html.nav-hide [data-full-media] > div { margin-top: 0 !important; }
+
 /* reaches down behind the player bar, which stays on top of it. Only with the backdrop: Spotify's gradient ends above the bar */
 html.full-look.bd-on [data-full] { margin-bottom: calc(-1 * (var(--now-playing-bar-height, 72px) + var(--bottom-bar-height, 0px) + var(--panel-gap, 8px))) !important; }
 /* and does so at once: Spotify's .3s slide would leave the black gap above the bar in view while opening */
@@ -411,7 +421,10 @@ html.full-look [data-full-lyrics] {
     --lyrics-color-inactive: rgba(242, 243, 245, .45) !important;
     --lyrics-color-passed: rgba(242, 243, 245, .45) !important;
 }
-html.full-lyrics [data-full-lyrics] { width: 52% !important; margin-left: 46% !important; }
+/* they wait for the cover to slide out of the middle. That also hides Spotify's colours fading to these */
+html.full-lyrics [data-full-lyrics] { width: 52% !important; margin-left: 46% !important; animation: full-lyrics-in .3s ease-out .32s backwards; }
+html.full-look [data-full-lyrics] > div:first-child { background: none !important; transition: none !important; }
+@keyframes full-lyrics-in { from { opacity: 0; } }
 /* the lyrics' Sync button, which Spotify puts at the bottom: above the controls, centred under the lyrics */
 html.full-look.bd-on .over-cinema-scroll > div { bottom: calc(var(--now-playing-bar-height, 72px) + 40px) !important; }
 html.full-lyrics .over-cinema-scroll > div { left: 72% !important; }

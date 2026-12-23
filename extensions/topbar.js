@@ -37,16 +37,15 @@
 
   // The strip is too thin for the window buttons, so they come and go with the bar. They stay on
   // whenever the bar isn't being hidden, so the window can always be closed.
-  const CINEMA = ["", "library-"].flatMap(l => ["preEnter", "duringEnter", "postEnter", "preExit", "duringExit"]
-    .map(s => `[data-cinema-${l}npv-${s}]`)).join();
   const root = document.documentElement;
   let nav = null, shown = null;
   const wanted = () => !root.classList.contains("np") // now-playing mode shows nothing but the song
-      && (!root.classList.contains("nav-hide") || root.classList.contains("nav-show") || !!nav?.closest(CINEMA));
+      && (!root.classList.contains("nav-hide") || root.classList.contains("nav-show"));
+  const fullscreen = () => !!document.fullscreenElement && document.fullscreenElement !== root; // <html> is our own claim below
   const visibility = on => on ? [8, 1] : []; // false is protobuf's default, sent as nothing
   const buttons = force => {
-    if (document.fullscreenElement) return;
     const on = wanted();
+    if (on && fullscreen()) return; // hiding is fine there, so they aren't back for a moment when leaving it
     if (on) resize(); // before they show, so they don't jump
     if (on !== shown || force) call("SetButtonsVisibility", visibility(shown = on));
     if (!on) resize();
@@ -64,7 +63,7 @@
   const MAX = message("UpdateTitlebarHeight", [8, 255, 1]).byteLength;
   if (typeof native === "function") window.executeEsperantoCall = r => {
     try {
-      if (r.request.byteLength <= MAX && !document.fullscreenElement) {
+      if (r.request.byteLength <= MAX) {
         const text = new TextDecoder().decode(r.request);
         if (text.includes(SERVICE)) {
           if (text.includes("SetButtonsVisibility")) r = { ...r, request: message("SetButtonsVisibility", visibility(shown = wanted())) };
@@ -74,18 +73,30 @@
     } catch (e) { log("couldn't read a call", e.message); }
     return native.call(window, r);
   };
-  // That misses calls made through a reference Spotify took earlier. It shows the buttons right after the
-  // expanded library or full now-playing view has finished opening or closing, unless the page is
-  // fullscreen. This runs in between (Spotify takes data-transition off <html> first), so while the bar is
-  // hidden, claim to be fullscreen until that moment has passed: hiding them afterwards would flash
+  // That misses calls made through a reference Spotify took earlier. Unless the page is fullscreen, it shows the
+  // buttons right after the expanded library or now-playing view has finished opening or closing, and when the
+  // controls in that view come back after the mouse was idle. Hiding them afterwards would flash, so while the
+  // bar is hidden, claim to be fullscreen at those moments
+  const claim = () => {
+    if (!document.fullscreenElement) Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => root });
+  };
+  // back to the browser's own, but not before Spotify has looked
+  const release = () => setTimeout(() => { if (!idle() || wanted()) delete document.fullscreenElement; }, 0);
+  const idle = () => root.classList.contains("view-idle"); // from fullscreen.js
+  // the first moment: Spotify takes data-transition off <html>, this runs, then it shows them
   new MutationObserver(() => {
     if (root.hasAttribute("data-transition")) return;
-    if (!wanted() && !document.fullscreenElement) {
-      Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => root });
-      setTimeout(() => { delete document.fullscreenElement; }, 0); // back to the browser's own
-    }
+    if (!wanted()) { claim(); release(); }
     [0, 100, 500].forEach(ms => setTimeout(() => buttons(true), ms)); // and in case it got through
   }).observe(root, { attributeFilter: ["data-transition"] });
+  // the second comes without warning, on the first mouse move, so claim it for as long as the view is idle
+  let wasIdle = false;
+  new MutationObserver(() => {
+    if (idle() === wasIdle) return;
+    wasIdle = idle();
+    if (wasIdle && !wanted()) claim(); else release();
+  }).observe(root, { attributeFilter: ["class"] });
+  document.addEventListener("fullscreenchange", () => [0, 50, 200, 600].forEach(ms => setTimeout(() => buttons(true), ms)));
 
   // Spotify sets its own height while starting up and may again when the window or zoom changes
   [0, 1000, 3000, 8000].forEach(ms => setTimeout(send, ms));
@@ -154,7 +165,7 @@
     return r.top < 20 && r.height > 30 && r.height < 120 && r.width > innerWidth * .9;
   };
   const tag = () => {
-    if (nav?.isConnected) { // buttons come and go, cinema view opens and closes
+    if (nav?.isConnected) { // buttons come and go
       if (!document.hidden) { findSpots(); buttons(!wanted()); }
       return;
     }
@@ -187,7 +198,8 @@
     if (hideT || !root.classList.contains("nav-show")) return;
     hideT = setTimeout(() => { hideT = 0; if (y > BAR && !busy()) hide(); }, 250);
   };
-  const inSpot = (e, h) => e.clientY < h && spots.some(([l, r]) => e.clientX >= l && e.clientX <= r);
+  // not in real fullscreen, where the top edge is just the edge
+  const inSpot = (e, h) => !fullscreen() && e.clientY < h && spots.some(([l, r]) => e.clientX >= l && e.clientX <= r);
 
   addEventListener("mousemove", e => {
     y = e.clientY;

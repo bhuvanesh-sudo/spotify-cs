@@ -53,7 +53,8 @@
   let on = false, lastInput = performance.now(), mx = 0, my = 0;
   const change = v => { on = v; root.classList.toggle("np", v); dispatchEvent(new Event("cs:np")); };
   const start = () => {
-    if (on || document.fullscreenElement || document.querySelector("#theme-settings:not([hidden])") || !draw()) return void console.log("[nowplaying] can't start: panel open, fullscreen, or no song found");
+    const full = document.fullscreenElement; // topbar.js sometimes claims <html> is, which doesn't count
+    if (on || (full && full !== root) || document.querySelector("#theme-settings:not([hidden])") || !draw()) return void console.log("[nowplaying] can't start: panel open, fullscreen, or no song found");
     change(true);
   };
 

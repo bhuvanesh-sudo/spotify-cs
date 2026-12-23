@@ -1,6 +1,6 @@
 (() => {
   // The cat. It scratches, dashes along the progress bar (the cover in now-playing mode) and does laps around
-  // the window. Clicking it sends it back to the bar to sleep, clicking again wakes it up. Uses every frame of oneko.gif: 8 x 4 frames of 32px.
+  // the window. Clicking it sends it back to the bar (or the cat tree, cattree.js) to sleep, clicking again wakes it up. Uses every frame of oneko.gif: 8 x 4 frames of 32px.
   const POSES = {
     idle: [[3, 3]], alert: [[7, 3]], tired: [[3, 2]], sleep: [[2, 0], [2, 1]], itch: [[5, 0], [6, 0], [7, 0]],
     wallN: [[0, 0], [0, 1]], wallS: [[7, 1], [6, 2]], wallE: [[2, 2], [2, 3]], wallW: [[4, 0], [4, 1]],
@@ -17,6 +17,7 @@
 
   // drawn at a whole multiple of its 32px in real screen pixels and placed on whole ones, whatever the
   // zoom: pixel art gets mangled otherwise. A hair larger, because just under also smears it
+  const tree = () => document.querySelector("#cat-tree:not([hidden])"); // cattree.js
   let d = 1, size = 32, x = 0, y = 0, pose = "", frame = 0;
   const show = () => {
     const [c, r] = POSES[pose][frame % POSES[pose].length];
@@ -43,6 +44,13 @@
     if (!r?.width) return null;
     const pad = size / 2;
     return { np, left: r.left + pad, right: r.right - pad, y: np ? r.top : r.top + 5 };
+  };
+  // where it sleeps: on the cat tree if there is one, otherwise on the ledge
+  const bed = () => {
+    const t = !root.classList.contains("np") && tree();
+    if (!t) return ledge();
+    const r = t.getBoundingClientRect(), at = r.left + r.width * t.dataset.x;
+    return { np: false, tree: true, left: at, right: at, y: r.top + r.height * t.dataset.y, ground: r.bottom - 3 };
   };
   let home = 1; // where on the ledge it sits, 0 to 1
   // a random place to settle that isn't in front of the play controls, as the cat takes clicks
@@ -71,9 +79,9 @@
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
   // resting poses follow the ledge, since the window can be resized meanwhile
-  const act = async (p, ms, every, seated = true) => {
+  const act = async (p, ms, every, seated = true, place = ledge) => {
     for (let i = 0, end = performance.now() + ms; performance.now() < end; i++) {
-      const l = seated && ledge();
+      const l = seated && place();
       if (seated) { el.hidden = !l; if (l) sit(l); }
       look(p, i);
       await wait(every);
@@ -95,8 +103,19 @@
     }
   };
 
-  const goHome = async () => { const l = ledge(); if (l) await runTo(l.left + (l.right - l.left) * home, l.y); };
-  const away = () => { const l = ledge(); return !!l && Math.hypot(l.left + (l.right - l.left) * home - x, l.y - y) > 2; };
+  let climbed = null; // the foot of the tree, while it's up there
+  const goHome = async (place = ledge) => {
+    if (climbed && Math.abs(x - climbed.x) < 4) await runTo(climbed.x, Math.min(climbed.y, innerHeight - 3));
+    climbed = null;
+    const l = place();
+    if (!l) return;
+    if (l.tree) {
+      if (Math.abs(x - l.left) > 4) await runTo(l.left, l.ground);
+      climbed = { x: l.left, y: l.ground };
+    }
+    await runTo(l.left + (l.right - l.left) * home, l.y);
+  };
+  const away = (place = ledge) => { const l = place(); return !!l && Math.hypot(l.left + (l.right - l.left) * home - x, l.y - y) > 2; };
 
   const itch = async () => { await act("itch", rnd(1500, 3000), 170); await act("idle", 900, 300); };
   const dash = async () => {
@@ -132,18 +151,19 @@
   const live = async () => {
     for (;;) {
       try {
-        const l = ledge();
+        const l = sleepy() ? bed() : ledge();
         el.hidden = off() || !l;
         if (el.hidden) { placed = false; await wait(500); continue; }
         measure();
         const fresh = !placed;
         if (fresh) { sit(l); placed = true; }
         if (sleepy()) {
-          if (away()) { await act("alert", 400, 200, false); await goHome(); await act("tired", 1300, 300); }
-          await act("sleep", 5000, 500);
+          if (away(bed)) { await act("alert", 400, 200, false); await goHome(bed); await act("tired", 1300, 300, true, bed); }
+          await act("sleep", 5000, 500, true, bed);
           continue;
         }
         if (pose === "sleep" || fresh) await act("alert", 700, 350, false);
+        climbed = null;
         await (away() ? lap : pick([itch, dash, dash, lap, lap]))();
         await act(Math.random() < .2 ? "tired" : "idle", rnd(1500, 5000), 300);
       } catch (e) { if (!(e instanceof Startled)) { console.log("[cat]", e.message); await new Promise(r => setTimeout(r, 5000)); } }
@@ -152,6 +172,7 @@
   const interrupt = () => { scene++; cut(); };
   const startle = () => { el.hidden = true; placed = false; home = root.classList.contains("np") ? .85 : 1; interrupt(); };
   addEventListener("cs:np", startle);
+  addEventListener("cs:tree", () => { if (sleepy()) home = spot(); interrupt(); });
   const change = () => { if (sleepy()) home = spot(); interrupt(); };
   addEventListener("cs:settings", e => { if (e.detail.includes("cat")) startle(); else if (e.detail.includes("catRuns")) change(); });
   // on press, as a running cat is gone by the time the button is released. settings.js remembers it
@@ -164,6 +185,6 @@
     dispatchEvent(new CustomEvent("cs:set", { detail: { id: "catRuns", value: !naps } }));
   });
   hit.addEventListener("click", e => e.stopPropagation());
-  addEventListener("resize", () => { measure(); if (pose === "sleep") { const l = ledge(); if (l) sit(l); } });
+  addEventListener("resize", () => { measure(); if (pose === "sleep") { const l = bed(); if (l) sit(l); } });
   live();
 })();

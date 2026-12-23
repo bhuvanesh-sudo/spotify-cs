@@ -51,6 +51,7 @@
   const tagParts = () => {
     tag(box, "data-full");
     tag(bar, "data-full-bar");
+    for (const e of box.parentElement.children) if (e !== box && getComputedStyle(e).gridColumnStart === "right-sidebar") tag(e, "data-full-side");
     tag(box.querySelector(".over-cinema-scroll")?.previousElementSibling, "data-full-scroll");
     for (const m of box.querySelectorAll('[style*="--cinema-mode-bg-color"]')) tag(m, "data-full-media");
     for (const l of box.querySelectorAll('[style*="--lyrics-color-background"]')) { tag(l, "data-full-lyrics"); tag(l.parentElement, "data-full-media"); }
@@ -106,16 +107,20 @@
     const use = box && !root.classList.contains("no-full");
     flag("full", use);
     const s = use && song(), m = use && mode(), look = use && !s.ad && m !== "video";
-    if (look) {
+    if (box) { // even when not restyled: the hidden top bar needs some of the tags
       bar = document.querySelector(BAR)?.parentElement || null;
       tagParts();
+    }
+    if (look) {
       paint();
       draw(s);
     }
     flag("full-look", look);
     flag("full-lyrics", look && m === "lyrics" && box.clientWidth > 900);
     // Spotify only sets this once its controls have faded
-    flag("full-idle", look && getComputedStyle(box).getPropertyValue("--bottom-bar-height").trim());
+    const idle = !!box && !!getComputedStyle(box).getPropertyValue("--bottom-bar-height").trim();
+    flag("full-idle", look && idle);
+    flag("view-idle", idle); // for topbar.js, restyled or not
     flag("full-view", look && !moving() && (m === "artwork" || root.classList.contains("full-lyrics")));
     if (look) place();
     if (!look || m === "lyrics") { flag("full-scrolled", false); view.style.removeProperty("--scroll"); }
