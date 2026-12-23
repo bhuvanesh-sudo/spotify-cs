@@ -106,20 +106,14 @@
     }
   };
 
-  // tell user.css which of them haven't reached the top yet. Only the change is written, not every scroll step
-  let scroller = null;
+  // tell user.css which of them are still in their own place: once stuck to the top, they move away from the
+  // start of their list (which has a 1px border). Only the change is written, not every scroll step
   const syncHeads = () => {
-    const main = mv?.querySelector("main");
-    if (!main) return;
-    if (!scroller?.contains(main)) {
-      for (scroller = main.parentElement; scroller && scroller !== mv; scroller = scroller.parentElement)
-        if (/auto|scroll/.test(getComputedStyle(scroller).overflowY)) break;
-    }
-    const heads = mv.querySelectorAll("[data-colhead]");
-    if (!heads.length || !scroller) return;
-    const edge = scroller.getBoundingClientRect().top + 1;
-    for (const h of heads) {
-      const state = h.getBoundingClientRect().top > edge + (parseFloat(h.style.top) || 0) ? "rest" : "";
+    if (!mv) return;
+    for (const h of mv.querySelectorAll("[data-colhead]")) {
+      const prev = h.previousElementSibling;
+      const start = prev ? prev.getBoundingClientRect().bottom : h.parentElement.getBoundingClientRect().top;
+      const state = h.getBoundingClientRect().top - start < 3 ? "rest" : "";
       if (state !== h.getAttribute("data-colhead")) h.setAttribute("data-colhead", state);
     }
   };
