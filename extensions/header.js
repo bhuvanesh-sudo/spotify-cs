@@ -97,6 +97,20 @@
     }
   };
 
+  // tell user.css when the page is scrolled to its top. Only the change is written, not every scroll step
+  let scroller = null;
+  const syncTop = () => {
+    const main = mv?.querySelector("main");
+    if (!main) return;
+    if (!scroller?.contains(main)) {
+      for (scroller = main.parentElement; scroller && scroller !== mv; scroller = scroller.parentElement)
+        if (/auto|scroll/.test(getComputedStyle(scroller).overflowY)) break;
+    }
+    const top = !scroller || scroller.scrollTop < 20;
+    if (top !== mv.hasAttribute("data-top")) mv.toggleAttribute("data-top", top);
+  };
+  document.addEventListener("scroll", e => { if (mv?.contains(e.target)) syncTop(); }, { capture: true, passive: true });
+
   // everything that mutates in a frame is handled once, just before that frame is painted
   const added = new Set(), changed = new Set();
   let queued = false, swapped = false;
@@ -108,6 +122,7 @@
     added.clear();
     changed.clear();
     checkPage();
+    syncTop();
     syncBar();
     if (els.size) run(els);
   };

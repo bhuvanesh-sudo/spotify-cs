@@ -333,6 +333,8 @@ html:not(.show-headers) [data-testid="topbar"][data-title="on"] > div:first-chil
 /* the column header only paints this variable while it is stuck */
 #main-view [aria-colcount],
 #main-view div:has(> [role="row"] > [role="columnheader"]) { --background-highlight: var(--bar-head); }
+/* but Spotify takes it for stuck while a page is still loading. It can't be with the page at its top (header.js) */
+#main-view[data-top] div:has(> [role="row"] > [role="columnheader"]) { background: none !important; border-color: transparent !important; box-shadow: none !important; }
 
 /* page transition is played by header.js on every page change */
 
