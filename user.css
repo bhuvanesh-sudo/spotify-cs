@@ -373,6 +373,22 @@ html.bd-on.bd-panels [data-panel="over"] :has(> [data-testid="entity-image"]) { 
 /* Spotify fakes this panel's round corners with a black ring around it, which shows as black notches */
 [data-npv-root]::after { box-shadow: none !important; }
 [data-npv-root] { border-radius: var(--round); }
+/* its cards (about the artist, credits, next in queue): a darker see-through box over the backdrop. A plain colour,
+   no blur, so it costs nothing extra. The artist card is a box in a box, only the outer one is coloured */
+html.bd-on.bd-panels [data-npv-root] { --section-background-base: rgba(0, 0, 0, .35) !important; }
+html.bd-on.bd-panels [data-testid="npv-artist-bio-button"] > * { --section-background-base: transparent; }
+/* the lyrics preview there: a dark box with some of the accent colour in it instead of Spotify's bright one, and text
+   colours to match. Spotify writes its own on the section and again on the lyrics inside it */
+[data-testid="lyrics-npv-section"],
+[data-testid="lyrics-npv-section"] [style*="--lyrics-color"] {
+    --lyrics-color-background: color-mix(in srgb, var(--accent) 16%, #101114) !important;
+    --lyrics-color-active: #f2f3f5 !important;
+    --lyrics-color-inactive: rgba(242, 243, 245, .5) !important;
+    --lyrics-color-passed: rgba(242, 243, 245, .5) !important;
+}
+[data-testid="lyrics-npv-section"] [style*="--lyrics-color"] { --lyrics-color-background: transparent !important; }
+html.bd-on.bd-panels [data-testid="lyrics-npv-section"] { background: color-mix(in srgb, var(--accent) 11%, rgba(0, 0, 0, .42)) !important; }
+html.no-lyrics-card [data-testid="lyrics-npv-section"] { display: none !important; }
 
 /* fullscreen look (fullscreen.js tags the parts) */
 html.full #cover-pop { display: none; }

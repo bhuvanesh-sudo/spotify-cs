@@ -14,6 +14,7 @@
     { id: "frame", name: "Black window border", desc: "A thin black edge around the window.", def: true, cls: "no-frame", when: false },
     { id: "pictures", name: "Picture headers", desc: "Pictures at the top of artists, On Repeat and mixes.", def: true, cls: "no-pictures", when: false },
     { id: "folders", name: "Folder covers", desc: "Your own pictures on playlist folders.", def: true, cls: "no-folder-covers", when: false },
+    { id: "lyricsCard", name: "Lyrics preview", desc: "The lyrics card in the now playing panel.", def: true, cls: "no-lyrics-card", when: false },
     { id: "transitions", name: "Page transitions", desc: "Fade between pages, and as things scroll into view.", def: true, cls: "no-transitions", when: false },
     { id: "cat", name: "Cat", desc: "Lives on the progress bar.", def: true, cls: "no-cat", when: false },
     { id: "catRuns", name: "Cat runs around", desc: "Off, it sleeps on the progress bar. You can also click the cat.", def: true, cls: "cat-naps", when: false, needs: "cat" },
