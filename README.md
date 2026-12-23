@@ -19,6 +19,10 @@ A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's
 - **Hidden top bar**: slides down when you hover the top edge where its buttons are; bell, friend activity and Browse are hidden
 - **oneko** cat that scratches, dashes along the player bar and runs laps around the window; click it to send it to sleep on the bar, click again to wake it
 
+### Fullscreen
+
+![Fullscreen with lyrics beside the cover](docs/fullscreen.png)
+
 ## Project structure
 
 ```
@@ -30,6 +34,7 @@ spotify-cs/
 │   └── oneko.gif
 ├── folders/        # covers for playlist folders, e.g. Chill.jpg for "Chill"
 ├── docs/
+│   ├── fullscreen.png
 │   ├── preview.png
 │   └── settings.png
 └── extensions/
