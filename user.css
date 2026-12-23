@@ -333,8 +333,10 @@ html:not(.show-headers) [data-testid="topbar"][data-title="on"] > div:first-chil
 /* the column header only paints this variable while it is stuck */
 #main-view [aria-colcount],
 #main-view div:has(> [role="row"] > [role="columnheader"]) { --background-highlight: var(--bar-head); }
-/* but Spotify takes it for stuck while a page is still loading. It can't be with the page at its top (header.js) */
-#main-view[data-top] div:has(> [role="row"] > [role="columnheader"]) { background: none !important; border-color: transparent !important; box-shadow: none !important; }
+/* but Spotify takes it for stuck while the page is out of view, and for a moment when it comes back from behind
+   fullscreen. header.js marks the ones that haven't reached the top */
+#main-view [data-colhead="rest"] { background: none !important; border-color: transparent !important; box-shadow: none !important; }
+#main-view [data-colhead="rest"] [role="row"] { border-bottom-color: rgba(255, 255, 255, .1) !important; }
 
 /* page transition is played by header.js on every page change */
 
@@ -348,11 +350,21 @@ html.bd-on.bd-panels [data-side] { background: transparent !important; }
 html.bd-on.bd-panels [data-side],
 html.bd-on.bd-panels [data-side] .encore-dark-theme { --background-base: transparent !important; }
 
+/* opening and closing fullscreen or the expanded view: Spotify lays a picture of the page before and one of after on
+   top of each other. Without a solid background both show, as double letters, so only keep the one that's in view */
+html.bd-on:is([data-cinema-npv-duringexit], [data-cinema-expanded-panel-duringexit])::view-transition-old(main-view),
+html.bd-on:is([data-cinema-npv-duringexit], [data-cinema-expanded-panel-duringexit])::view-transition-old(not-npv-panel-open),
+html.bd-on:is([data-cinema-npv-duringenter], [data-cinema-expanded-panel-duringenter])::view-transition-new(main-view),
+html.bd-on:is([data-cinema-npv-duringenter], [data-cinema-expanded-panel-duringenter])::view-transition-old(not-npv-panel-open) { display: none; }
+
 /* switching between now playing, the queue and so on: only the one being opened shows (panels.js), with a short
    fade of its own instead of Spotify's slide, which waits for the whole panel to be ready */
 html.bd-on.bd-panels [data-panel="off"] { opacity: 0 !important; pointer-events: none !important; }
 html.bd-on.bd-panels :is([data-panel="on"], [data-panel="over"]) { animation: panel-in .18s ease-out; }
 html.bd-on.bd-panels [data-panel="over"] > div { opacity: 1 !important; transform: none !important; }
+/* boxes in those panels, like the current device in Connect: see-through too */
+html.bd-on.bd-panels [data-panel="over"],
+html.bd-on.bd-panels [data-panel="over"] .encore-dark-theme { --background-elevated-base: rgba(255, 255, 255, .06) !important; }
 @keyframes panel-in { from { opacity: 0; } }
 
 /* Spotify fakes this panel's round corners with a black ring around it, which shows as black notches */

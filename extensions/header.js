@@ -97,32 +97,46 @@
     }
   };
 
-  // tell user.css when the page is scrolled to its top. Only the change is written, not every scroll step
+  // the "# Title" row that sticks to the top in lists, a few layers above the names in it
+  const tagHeads = () => {
+    for (const g of mv.querySelectorAll("[aria-colcount]")) {
+      let e = g.querySelector("[data-colhead]") ? null : g.querySelector('[role="columnheader"]');
+      while (e && e !== g && getComputedStyle(e).position !== "sticky") e = e.parentElement;
+      if (e && e !== g) e.setAttribute("data-colhead", "");
+    }
+  };
+
+  // tell user.css which of them haven't reached the top yet. Only the change is written, not every scroll step
   let scroller = null;
-  const syncTop = () => {
+  const syncHeads = () => {
     const main = mv?.querySelector("main");
     if (!main) return;
     if (!scroller?.contains(main)) {
       for (scroller = main.parentElement; scroller && scroller !== mv; scroller = scroller.parentElement)
         if (/auto|scroll/.test(getComputedStyle(scroller).overflowY)) break;
     }
-    const top = !scroller || scroller.scrollTop < 20;
-    if (top !== mv.hasAttribute("data-top")) mv.toggleAttribute("data-top", top);
+    const heads = mv.querySelectorAll("[data-colhead]");
+    if (!heads.length || !scroller) return;
+    const edge = scroller.getBoundingClientRect().top + 1;
+    for (const h of heads) {
+      const state = h.getBoundingClientRect().top > edge + (parseFloat(h.style.top) || 0) ? "rest" : "";
+      if (state !== h.getAttribute("data-colhead")) h.setAttribute("data-colhead", state);
+    }
   };
-  document.addEventListener("scroll", e => { if (mv?.contains(e.target)) syncTop(); }, { capture: true, passive: true });
+  document.addEventListener("scroll", e => { if (mv?.contains(e.target)) syncHeads(); }, { capture: true, passive: true });
 
   // everything that mutates in a frame is handled once, just before that frame is painted
   const added = new Set(), changed = new Set();
   let queued = false, swapped = false;
   const flush = () => {
     queued = swapped = false;
-    if (added.size) tagTints();
+    if (added.size) { tagTints(); tagHeads(); }
     const els = new Set(changed);
     for (const n of added) if (n.isConnected) collect(n, els);
     added.clear();
     changed.clear();
     checkPage();
-    syncTop();
+    syncHeads();
     syncBar();
     if (els.size) run(els);
   };
