@@ -365,6 +365,9 @@ html.bd-on.bd-panels [data-panel="over"] > div { opacity: 1 !important; transfor
 /* boxes in those panels, like the current device in Connect: see-through too */
 html.bd-on.bd-panels [data-panel="over"],
 html.bd-on.bd-panels [data-panel="over"] .encore-dark-theme { --background-elevated-base: rgba(255, 255, 255, .06) !important; }
+/* the shadows around the covers add up and end in a hard edge where the list stops */
+html.bd-on.bd-panels [data-panel="over"] { --entity-image-box-shadow: none !important; }
+html.bd-on.bd-panels [data-panel="over"] :has(> [data-testid="entity-image"]) { box-shadow: none !important; }
 @keyframes panel-in { from { opacity: 0; } }
 
 /* Spotify fakes this panel's round corners with a black ring around it, which shows as black notches */
@@ -413,6 +416,22 @@ html.nav-hide [data-full], html.nav-hide [data-full-side], html.nav-hide [data-f
 html.full-look.bd-on [data-full] { margin-bottom: calc(-1 * (var(--now-playing-bar-height, 72px) + var(--bottom-bar-height, 0px) + var(--panel-gap, 8px))) !important; }
 /* and does so at once: Spotify's .3s slide would leave the black gap above the bar in view while opening */
 html.full-look.bd-on [data-full] { transition-property: margin-top !important; }
+/* between it and an open side panel: a thin line as next to the page, not a black gap (an outline here, a strip there) */
+html.full-look.bd-on [data-full] { outline: 0 !important; }
+html.full-look.bd-on [data-full-side]::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto calc(-1 * var(--panel-gap, 8px));
+    box-sizing: border-box;
+    width: 1px;
+    height: calc(100% + var(--now-playing-bar-height, 72px) + var(--bottom-bar-height, 0px) + var(--panel-gap, 8px)) !important;
+    background: none !important;
+    border-inline-start: 1px solid var(--line);
+    pointer-events: none;
+}
+/* and the panel always ends above the player bar. When idle Spotify stretches it down behind the controls, which
+   then come back on top of the list */
+html.full-look.bd-on [data-full-side] { margin-bottom: 0 !important; }
 html.full-look.bd-on [data-full-bar] { z-index: 8 !important; background: transparent !important; }
 html.full-look.bd-on [data-full-bar] > aside { background: transparent !important; border-color: transparent !important; }
 html.full-look.bd-on [data-full-fade] { transition: opacity .4s ease; }
