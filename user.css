@@ -357,6 +357,9 @@ html.bd-on:is([data-cinema-npv-duringexit], [data-cinema-expanded-panel-duringex
 html.bd-on:is([data-cinema-npv-duringenter], [data-cinema-expanded-panel-duringenter])::view-transition-new(main-view),
 html.bd-on:is([data-cinema-npv-duringenter], [data-cinema-expanded-panel-duringenter])::view-transition-old(not-npv-panel-open) { display: none; }
 
+/* shortcuts.js opens the profile menu for a moment to get to an entry in it */
+html.menu-jump [data-tippy-root] { opacity: 0 !important; }
+
 /* switching between now playing, the queue and so on: only the one being opened shows (panels.js), with a short
    fade of its own instead of Spotify's slide, which waits for the whole panel to be ready */
 html.bd-on.bd-panels [data-panel="off"] { opacity: 0 !important; pointer-events: none !important; }
