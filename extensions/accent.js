@@ -63,6 +63,7 @@
       next.classList.add("on");
       layers[cur].classList.remove("on");
       cur = 1 - cur;
+      dispatchEvent(new Event("cs:backdrop")); // fullscreen.js shows it too
     });
   };
 
