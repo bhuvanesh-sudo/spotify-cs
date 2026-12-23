@@ -21,7 +21,7 @@ A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's
 
 ### Fullscreen
 
-![Fullscreen with lyrics beside the cover](docs/fullscreen.png)
+![Fullscreen with lyrics beside the cover](docs/fullscreen-view.png)
 
 ### Theme settings
 
@@ -40,7 +40,7 @@ spotify-cs/
 │   └── oneko.gif
 ├── folders/        # covers for playlist folders, e.g. Chill.jpg for "Chill"
 ├── docs/
-│   ├── fullscreen.png
+│   ├── fullscreen-view.png
 │   ├── preview.png
 │   └── settings.png
 └── extensions/
