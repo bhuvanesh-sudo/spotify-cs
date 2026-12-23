@@ -6,12 +6,16 @@
 [data-testid="volume-bar"],
 [data-testid="now-playing-bar"] .encore-bright-accent-set { transition: --accent .8s, --accent-active .8s; }
 
+/* on every page: these decide sizes, so changing them would make everything jump by a pixel */
+:root {
+    --glass: #0a0b0d;
+    --line: rgba(255, 255, 255, .08);
+    --border-radius-1: 8px;
+}
+/* profile pages keep Spotify's own colours */
 :root:not(.is-profile),
 :root:not(.is-profile) .encore-dark-theme,
 :root.encore-dark-theme:not(.is-profile) {
-    --glass: #0a0b0d;
-    --border-radius-1: 8px;
-    --line: rgba(255, 255, 255, .08);
     --background-base: #0a0b0d;
     --background-highlight: rgba(255, 255, 255, .06);
     --background-press: rgba(255, 255, 255, .03);
@@ -34,7 +38,7 @@ div:has(> #main-view) { position: relative; z-index: 1; background: transparent 
 }
 
 /* flat glass panels */
-html:not(.is-profile) #main-view,
+#main-view,
 #Desktop_LeftSidebar_Id,
 .Root__right-sidebar {
     background: var(--glass) !important;
