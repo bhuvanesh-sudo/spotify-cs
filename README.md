@@ -23,6 +23,12 @@ A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's
 
 ![Fullscreen with lyrics beside the cover](docs/fullscreen.png)
 
+### Theme settings
+
+Press `Alt+S` in Spotify to switch parts of the look on or off and bring back anything the theme hides. Changes apply at once and are remembered.
+
+![Theme settings panel](docs/settings.png)
+
 ## Project structure
 
 ```
@@ -78,12 +84,6 @@ This puts back the original UI file and deletes the backup, closing and reopenin
 - **Styling:** edit `user.css`, then run `python patch.py` again.
 - **Folder covers:** put pictures in `folders/`, named after your playlist folders (`Chill.jpg` for "Chill"; capitals don't matter), then run `python patch.py` again. Leave out characters Windows doesn't allow in file names, so "Rock / Metal" is `Rock Metal.jpg`.
 - **Add or remove features:** every `.js` file in `extensions/` is loaded automatically, so add or delete files there. Anything left in that folder still runs.
-
-### Theme settings
-
-Press `Alt+S` in Spotify to switch parts of the look on or off and bring back anything the theme hides. Changes apply at once and are remembered.
-
-![Theme settings panel](docs/settings.png)
 
 ## Notes
 
