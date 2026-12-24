@@ -1,0 +1,12 @@
+{
+  "name": "spotify-cs-browser-tests",
+  "private": true,
+  "description": "Checks the theme on stand-in pages. Only needed when changing the theme.",
+  "scripts": {
+    "postinstall": "playwright install chromium",
+    "test": "node run.js"
+  },
+  "dependencies": {
+    "playwright": "^1.63.0"
+  }
+}
