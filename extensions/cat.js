@@ -1,6 +1,6 @@
 (() => {
-  // The cat. It scratches, dashes along the progress bar (the cover in now-playing mode) and does laps around
-  // the window. Clicking it sends it back to the bar (or the cat tree, cattree.js) to sleep, clicking again wakes it up. Uses every frame of oneko.gif: 8 x 4 frames of 32px.
+  // The cat. It scratches, dashes along the progress bar (the cover in now-playing mode) and wanders all over
+  // the window, around the pinned cover. Clicking it sends it back to the bar (or the cat tree, cattree.js) to sleep, clicking again wakes it up. Uses every frame of oneko.gif: 8 x 4 frames of 32px.
   const POSES = {
     idle: [[3, 3]], alert: [[7, 3]], tired: [[3, 2]], sleep: [[2, 0], [2, 1]], itch: [[5, 0], [6, 0], [7, 0]],
     wallN: [[0, 0], [0, 1]], wallS: [[7, 1], [6, 2]], wallE: [[2, 2], [2, 3]], wallW: [[4, 0], [4, 1]],
@@ -31,10 +31,11 @@
     if (pose) show();
   };
   // x, y is where its feet are; the bottom 2 of the 32 rows are empty
-  const place = () => {
+  const at = (x, y) => {
     const snap = v => Math.round(v * d) / d;
-    el.style.transform = `translate(${snap(x - size / 2)}px, ${snap(y - size * 30 / 32)}px)`;
+    return `translate(${snap(x - size / 2)}px, ${snap(y - size * 30 / 32)}px)`;
   };
+  const place = () => { el.style.transform = at(x, y); };
   const look = (p, f) => { if (p !== pose || f !== frame) { pose = p; frame = f; show(); } };
 
   // the ledge it lives on, or nothing when neither is on screen
@@ -88,19 +89,81 @@
     }
   };
 
-  const STEP = 14, TICK = 60; // page pixels per step, ms per step
-  const runTo = async (tx, ty) => {
-    for (let i = 0; ; i++) {
-      const dx = tx - x, dy = ty - y, far = Math.hypot(dx, dy);
-      if (far < 1) return;
-      const way = (dy / far < -.5 ? "N" : dy / far > .5 ? "S" : "") + (dx / far < -.5 ? "W" : dx / far > .5 ? "E" : "");
-      const go = Math.min(1, STEP / far);
-      x += dx * go;
-      y += dy * go;
-      look(way, i >> 1);
-      place();
-      await wait(TICK);
+  // The browser moves it by itself between two points, so it stays smooth while Spotify is busy. In steps of one
+  // screen pixel, to keep the drawing sharp; only the legs are changed from here
+  let speed = 250; // page pixels per second
+  const leg = async (tx, ty) => {
+    const fx = x, fy = y, dx = tx - x, dy = ty - y, far = Math.hypot(dx, dy);
+    if (far >= 1) {
+      const way = (dy / far < -.4 ? "N" : dy / far > .4 ? "S" : "") + (dx / far < -.4 ? "W" : dx / far > .4 ? "E" : "");
+      const start = performance.now(), ms = far / speed * 1000, done = () => Math.min(1, (performance.now() - start) / ms);
+      const steps = Math.max(1, Math.round(Math.max(Math.abs(dx), Math.abs(dy)) * d));
+      const run = el.animate([{ transform: at(fx, fy) }, { transform: at(tx, ty) }], { duration: ms, easing: `steps(${steps})`, fill: "forwards" });
+      try {
+        for (let i = 0; done() < 1; i++) {
+          look(way, i);
+          await wait(Math.min(110, Math.max(1, start + ms - performance.now())));
+        }
+      } finally { // also when startled halfway
+        x = fx + dx * done();
+        y = fy + dy * done();
+        place();
+        run.cancel();
+      }
     }
+    x = tx;
+    y = ty;
+    place();
+  };
+  // the pinned cover (accent.js) is in its way: where its feet can't be, as [left, top, right, bottom]. It fits on top
+  const inTheWay = () => {
+    const c = document.getElementById("cover-pop");
+    if (!c?.offsetWidth || !document.body.classList.contains("cover-pinned") || root.classList.contains("np")) return null;
+    return [c.offsetLeft - size / 2 - 2, c.offsetTop, c.offsetLeft + c.offsetWidth + size / 2 + 2, c.offsetTop + c.offsetHeight + size + 2];
+  };
+  const inside = (o, px, py) => !!o && px > o[0] && px < o[2] && py > o[1] && py < o[3];
+  // whether the line from a to b crosses it; along its edge is fine
+  const crosses = (o, a, b) => {
+    let from = 0, to = 1;
+    for (const k of [0, 1]) {
+      const way = b[k] - a[k];
+      if (Math.abs(way) < .01) { if (a[k] <= o[k] + .01 || a[k] >= o[k + 2] - .01) return false; continue; }
+      const p = (o[k] + .01 - a[k]) / way, q = (o[k + 2] - .01 - a[k]) / way;
+      from = Math.max(from, Math.min(p, q));
+      to = Math.min(to, Math.max(p, q));
+    }
+    return from < to;
+  };
+  // straight and diagonal only, as those are the ways it's drawn. Down first, up last: long stretches are along the floor
+  const bend = (a, b, o) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], m = Math.min(Math.abs(dx), Math.abs(dy));
+    const mx = Math.sign(dx) * m, my = Math.sign(dy) * m;
+    const ways = m > 3 && Math.abs(Math.abs(dx) - Math.abs(dy)) > 3 ? [[[a[0] + mx, a[1] + my], b], [[b[0] - mx, b[1] - my], b]] : [[b]];
+    if (dy <= 0) ways.reverse();
+    return ways.find(w => !o || !w.some((p, i) => crosses(o, i ? w[i - 1] : a, p)));
+  };
+  const long = (a, way) => way.reduce((n, p, i) => n + Math.hypot(p[0] - (i ? way[i - 1] : a)[0], p[1] - (i ? way[i - 1] : a)[1]), 0);
+  // the shortest way there, past the corners of the cover if need be
+  const route = (a, b, o) => {
+    const direct = bend(a, b, o);
+    if (direct || !o) return direct;
+    const corners = [[o[0], o[1]], [o[2], o[1]], [o[2], o[3]], [o[0], o[3]]].filter(([cx, cy]) => cx >= size / 2 && cx <= innerWidth - size / 2 && cy >= size && cy <= innerHeight);
+    let best = null;
+    const via = (at, way, left) => {
+      const end = bend(at, b, o);
+      if (end && (!best || long(a, [...way, ...end]) < long(a, best))) best = [...way, ...end];
+      for (const c of left) { const next = bend(at, c, o); if (next) via(c, [...way, ...next], left.filter(n => n !== c)); }
+    };
+    via(a, [], corners);
+    return best;
+  };
+  const runTo = async (tx, ty) => {
+    const o = inTheWay();
+    if (inside(o, x, y)) { // the cover opened on top of it: out by the nearest side that has room
+      const outs = [[x, o[1]], [o[2], y], [x, o[3]], [o[0], y]].filter(([px, py]) => px >= size / 2 && px <= innerWidth - size / 2 && py >= size && py <= innerHeight);
+      if (outs.length) await leg(...outs.sort((a, b) => long([x, y], [a]) - long([x, y], [b]))[0]);
+    }
+    for (const p of route([x, y], [tx, ty], o) || [[tx, ty]]) await leg(...p);
   };
 
   let climbed = null; // the foot of the tree, while it's up there
@@ -117,31 +180,53 @@
   };
   const away = (place = ledge) => { const l = place(); return !!l && Math.hypot(l.left + (l.right - l.left) * home - x, l.y - y) > 2; };
 
-  const itch = async () => { await act("itch", rnd(1500, 3000), 170); await act("idle", 900, 300); };
   const dash = async () => {
-    for (let n = Math.ceil(rnd(0, 3)); n > 0; n--) {
+    for (let n = Math.random() < .3 ? 2 : 1; n > 0; n--) {
       const l = ledge();
       if (!l) return;
-      home = home > .5 ? rnd(0, .2) : rnd(.8, 1);
-      if (Math.random() < .5) home = Math.round(home); // all the way to the end, for a scratch at the wall
+      const from = home;
+      for (let i = 0; i < 20 && Math.abs(home - from) < .25; i++) home = spot(); // somewhere else, not just a step
+      speed = rnd(230, 310);
       await runTo(l.left + (l.right - l.left) * home, l.y);
-      if (home === 0 || home === 1) await act(home ? "wallE" : "wallW", rnd(1000, 2200), 200);
-      else await act("idle", rnd(500, 1500), 300);
+      if (n > 1) await act("idle", rnd(400, 1000), 300);
     }
   };
-  const lap = async () => {
-    if (!ledge()) return;
-    const L = size / 2 + 2, R = innerWidth - L, T = size + 2, B = innerHeight - 3, C = Math.min(110, innerHeight / 5);
-    // around the window with cut corners, so it runs in all eight directions
-    let path = [[R - C, B], [R, B - C], [R, T + C], [R - C, T], [(L + R) / 2, T, "wallN"], [L + C, T], [L, T + C], [L, B - C], [L + C, B], [(L + R) / 2, B, "wallS"]];
-    if (Math.random() < .5) path = [...path.slice(0, 9).reverse(), path[9]];
-    for (const [px, py, stop] of path) {
-      await runTo(px, py);
-      if (stop) await act(stop, 1400, 200, false);
-      else if (Math.random() < .12) await act(px > innerWidth / 2 ? "wallE" : "wallW", 1000, 200, false);
+  const roam = async () => {
+    speed = rnd(230, 310);
+    const L = size / 2 + 2, R = innerWidth - L, T = size + 2, B = innerHeight - 3, o = inTheWay();
+    const somewhere = () => {
+      let p;
+      for (let i = 0; i < 30; i++) {
+        p = [rnd(L, R), rnd(T, B)];
+        if (!inside(o, ...p) && Math.hypot(p[0] - x, p[1] - y) > Math.min(innerWidth, innerHeight) * .35) break;
+      }
+      return p;
+    };
+    const stops = Math.ceil(rnd(2, 6)), scratch = Math.random() < .5 ? Math.floor(rnd(0, stops)) : -1;
+    for (let n = 0; n < stops; n++) {
+      if (n === scratch) { // at an edge of the window, clear of the cover and the play controls
+        const free = [["wallE", R, rnd(T, B)], ["wallN", rnd(L, R), T], ["wallW", L, rnd(T, B)], ["wallS", pick([rnd(.1, .3), rnd(.7, .9)]) * innerWidth, B]]
+          .filter(([, px, py]) => !inside(o, px, py));
+        const [p, px, py] = pick(free);
+        await runTo(px, py);
+        await act(p, rnd(900, 1800), 200, false);
+        continue;
+      }
+      await runTo(...somewhere());
+      if (Math.random() < .35 && !covering()) await rest();
     }
-    home = spot();
-    await goHome();
+    if (Math.random() < .6) { home = spot(); await goHome(); }
+  };
+  // not to sit in front of something that's there to be pressed
+  const covering = () => [-.4, 0, .4].some(k => document.elementsFromPoint(x + size * k, y - size / 2)
+    .some(e => !el.contains(e) && e.closest("button, input, [role=slider]")));
+  // one short rest between outings, never the same twice in a row
+  let rested = "";
+  const rest = async () => {
+    rested = pick(["idle", "tired", "itch"].filter(p => p !== rested));
+    const seated = !away(); // on the ledge it moves along when the window is resized
+    if (rested === "itch") await act("itch", rnd(1000, 2000), 170, seated);
+    else await act(rested, rnd(1000, 2600), 300, seated);
   };
 
   const off = () => root.classList.contains("no-cat");
@@ -164,13 +249,19 @@
         }
         if (pose === "sleep" || fresh) await act("alert", 700, 350, false);
         climbed = null;
-        await (away() ? lap : pick([itch, dash, dash, lap, lap]))();
-        await act(Math.random() < .2 ? "tired" : "idle", rnd(1500, 5000), 300);
+        await (away() ? roam : pick([dash, roam, roam]))();
+        if (!away() || !covering()) await rest();
       } catch (e) { if (!(e instanceof Startled)) { console.log("[cat]", e.message); await new Promise(r => setTimeout(r, 5000)); } }
     }
   };
   const interrupt = () => { scene++; cut(); };
   const startle = () => { el.hidden = true; placed = false; home = root.classList.contains("np") ? .85 : 1; interrupt(); };
+  // the cover opening or closing changes the way there
+  let pinned = document.body.classList.contains("cover-pinned");
+  new MutationObserver(() => {
+    const now = document.body.classList.contains("cover-pinned");
+    if (now !== pinned) { pinned = now; interrupt(); }
+  }).observe(document.body, { attributeFilter: ["class"] });
   addEventListener("cs:np", startle);
   addEventListener("cs:tree", () => { if (sleepy()) home = spot(); interrupt(); });
   const change = () => { if (sleepy()) home = spot(); interrupt(); };
