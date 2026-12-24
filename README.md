@@ -17,7 +17,7 @@ A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's
 - **Pinned cover**: click the small cover in the player bar to pin a large one above it; click the large cover to unpin
 - **Page transitions** when switching pages, and a soft fade as things scroll into view
 - **Hidden top bar**: slides down when you hover the top edge where its buttons are; bell, friend activity and Browse are hidden
-- **oneko** cat that scratches, dashes along the player bar and runs laps around the window; click it to send it to sleep on the bar, click again to wake it. In fullscreen it sleeps on its own cat tree
+- **oneko** cat that scratches, dashes along the player bar and wanders all over the window, around the pinned cover; click it to send it to sleep on the bar, click again to wake it. In fullscreen it sleeps on its own cat tree
 
 ### Fullscreen
 
@@ -51,6 +51,7 @@ spotify-cs/
 ├── assets/
 │   └── oneko.gif
 ├── folders/        # covers for playlist folders, e.g. Chill.jpg for "Chill"
+├── tests/          # for patch.py, and browser/ for the theme's features
 ├── docs/
 │   ├── fullscreen-view.png
 │   ├── preview.png
@@ -84,13 +85,27 @@ If Spotify is open, the script closes it, applies the theme and opens it again. 
 
 The script saves a backup of Spotify's original UI file (`xpui.spa.bak`) in `%APPDATA%\Spotify\Apps`, and refreshes it whenever Spotify has updated.
 
+## After Spotify updates
+
+An update puts Spotify's original look back. Either run `python patch.py` again, or let Windows do it:
+
+```
+python patch.py auto on
+```
+
+Windows then checks shortly after you sign in, and once an hour. At sign-in it restarts Spotify with the theme if needed. The hourly check never closes Spotify: it waits until you have closed it yourself, so if you never do, the theme comes back at the next sign-in. Nothing keeps running in between.
+
+`python patch.py auto` says whether it's on and what the last check did. `python patch.py auto off` removes it. After moving this folder, run `auto on` again.
+
+If an update changed something the theme needs, the settings panel (`Alt+S`) lists what may not work.
+
 ## Restore the original look
 
 ```
 python patch.py restore
 ```
 
-This puts back the original UI file and deletes the backup, closing and reopening Spotify if needed. Running `python patch.py` afterwards starts fresh.
+This puts back the original UI file and deletes the backup, closing and reopening Spotify if needed. It also turns `auto` off. Running `python patch.py` afterwards starts fresh.
 
 ## Customising
 
@@ -99,10 +114,29 @@ This puts back the original UI file and deletes the backup, closing and reopenin
 - **Folder covers:** put pictures in `folders/`, named after your playlist folders (`Chill.jpg` for "Chill"; capitals don't matter), then run `python patch.py` again. Leave out characters Windows doesn't allow in file names, so "Rock / Metal" is `Rock Metal.jpg`.
 - **Add or remove features:** every `.js` file in `extensions/` is loaded automatically, so add or delete files there. Anything left in that folder still runs.
 
+## Tests
+
+```
+python -m unittest discover tests
+```
+
+checks `patch.py`. The theme's features have their own tests, which need [Node](https://nodejs.org) and download a test browser once:
+
+```
+cd tests/browser
+npm install
+npm test
+```
+
+They run on stand-in pages styled with the CSS of the Spotify on your computer, so they catch mistakes in the theme, not everything a Spotify update can change.
+
 ## Notes
 
-- Spotify updates will overwrite the patch. Just run `python patch.py` again; it takes a fresh backup of the new version automatically.
 - Several rules rely on Spotify's current internal layout (`#main-view`, `data-testid` attributes), so an update may break some of them.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). `assets/oneko.gif` is not mine and isn't covered by it.
 
 ## Disclaimer
 

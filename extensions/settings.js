@@ -97,10 +97,15 @@
   };
   const reset = el("button", { type: "button", textContent: "Reset" });
   reset.addEventListener("click", () => { saved = {}; store(); apply(ITEMS.map(s => s.id)); refresh(); });
+  // features this Spotify version may have broken, found by patch.py
+  const missing = window.__THEME_MISSING || [];
   const box = el("div", { className: "box", tabIndex: -1 },
     el("h2", { textContent: "Theme settings" }),
     ...LIST.map(s => s.id ? row(s) : el("h3", { textContent: s[0] })),
-    el("div", { className: "end" }, text("Reset to defaults", "Undo every change made here."), reset));
+    el("div", { className: "end" }, text("Reset to defaults", "Undo every change made here."), reset),
+    ...missing.length ? [el("div", { className: "missing" }, el("h3", { textContent: "May not work" }),
+      el("p", { textContent: "This Spotify version changed something these need:" }),
+      el("ul", {}, ...missing.map(textContent => el("li", { textContent }))))] : []);
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", "Theme settings");
   const panel = el("div", { id: "theme-settings", hidden: true }, box);

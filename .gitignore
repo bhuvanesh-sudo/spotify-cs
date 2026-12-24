@@ -2,3 +2,6 @@ features/
 __pycache__/
 docs/superpowers/
 folders/
+auto.log
+node_modules/
+package-lock.json

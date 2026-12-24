@@ -595,6 +595,8 @@ html.np #now-playing { opacity: 1; visibility: visible; transition: opacity 1s e
 #theme-settings input[type="color"] { width: 42px; height: 24px; padding: 0; border: 0; border-radius: 12px; background: none; }
 #theme-settings input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 #theme-settings input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(255, 255, 255, .3); border-radius: 12px; }
+#theme-settings .missing :is(p, ul) { margin: 0 0 8px; color: #b3b3b3; font-size: 13px; }
+#theme-settings .missing ul { padding-left: 20px; }
 #theme-settings button {
     flex: none;
     height: 32px;
