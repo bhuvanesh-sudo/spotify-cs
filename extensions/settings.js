@@ -21,6 +21,7 @@
     { id: "catTree", name: "Cat tree", desc: "Somewhere to sleep in fullscreen and the expanded now-playing view.", def: true, cls: "no-cat-tree", when: false, needs: "cat" },
     ["Fullscreen"],
     { id: "full", name: "Fullscreen look", desc: "Blurred cover, large artwork and lyrics side by side. Off, it's Spotify's own.", def: true, cls: "no-full", when: false },
+    { id: "hold", name: "Keep the controls hidden", desc: "Only moving the mouse brings them up, not a new song or a shortcut.", def: true, cls: "no-hold", when: false },
     ["Now-playing mode"],
     { id: "idle", name: "Start by itself", desc: "Show only the cover and title when you're away and music is playing. Press `Alt` `N` to start it any time.", def: false },
     { id: "idleAfter", name: "Start after", desc: "How long without touching Spotify.", def: 1, type: "select", options: { 1: "1 minute", 2: "2 minutes", 5: "5 minutes", 10: "10 minutes" }, needs: "idle" },

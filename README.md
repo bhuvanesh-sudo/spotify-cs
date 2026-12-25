@@ -13,7 +13,7 @@ A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's
 - **Now-playing mode**: after a minute without input (off by default, switch it on with `Alt+S`), Spotify fades away and leaves the cover, the title and the cat asleep on top; `Alt+N` starts it right away, any input ends it
 - **Playlist folder covers**: put a picture in `folders/` named after the playlist folder
 - **Picture headers** on artists, On Repeat and mixes melt into the backdrop and fade as you scroll
-- **Fullscreen look**: blurred cover, large artwork and title with the lyrics beside them, and controls that fade away when idle
+- **Fullscreen look**: blurred cover, large artwork and title with the lyrics beside them, and controls that fade away when idle and stay away until you move the mouse
 - **Pinned cover**: click the small cover in the player bar to pin a large one above it; click the large cover to unpin
 - **Page transitions** when switching pages, and a soft fade as things scroll into view
 - **Hidden top bar**: slides down when you hover the top edge where its buttons are; bell, friend activity and Browse are hidden

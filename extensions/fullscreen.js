@@ -90,6 +90,50 @@
     const src = document.querySelector(".bd.on")?.style.backgroundImage || "";
     if (back.style.backgroundImage !== src) back.style.backgroundImage = src;
   };
+  // Spotify brings its controls up whenever the music stops, which includes the gap between two songs, and when a
+  // shortcut pauses or skips. Only the mouse (and Tab, to reach the controls) should. It remembers whether they're
+  // hidden in one place, and does nothing when told to go where it already is: so while nobody touched the mouse,
+  // that place claims they're showing.
+  let touched = 0, held = null, tries = 0;
+  const touch = () => { touched = performance.now(); };
+  let mx = -1, my = -1;
+  addEventListener("pointermove", e => {
+    if (e.screenX === mx && e.screenY === my) return; // the page moved, not the mouse
+    mx = e.screenX;
+    my = e.screenY;
+    touch();
+  }, { capture: true, passive: true });
+  for (const t of ["pointerdown", "wheel"]) addEventListener(t, touch, { capture: true, passive: true });
+  addEventListener("keydown", e => { if (e.key === "Tab") touch(); }, true);
+  const holding = () => !!box?.isConnected && !root.classList.contains("no-hold") && performance.now() - touched > 1000;
+  // that place has no name: it's the yes/no React keeps right before the function which it hands down to switch it
+  const findHold = () => {
+    let f = box[Object.keys(box).find(k => k.startsWith("__reactFiber$"))];
+    const handed = new Set();
+    for (; f; f = f.return) {
+      if (typeof f.memoizedProps?.value === "function") handed.add(f.memoizedProps.value);
+      if (!handed.size || !f.memoizedState || typeof f.memoizedState !== "object") continue;
+      let before = null;
+      for (let h = f.memoizedState; h && typeof h === "object"; before = h, h = h.next) {
+        const kept = before?.memoizedState;
+        if (Array.isArray(h.memoizedState) && handed.has(h.memoizedState[0]) && kept && typeof kept.current === "boolean") return kept;
+      }
+    }
+    return null;
+  };
+  const hold = () => {
+    if (held || tries >= 10) return;
+    tries++;
+    held = findHold();
+    if (!held) { if (tries === 10) console.log("[fullscreen] controls can't be held back in this Spotify version"); return; }
+    let hidden = held.current;
+    Object.defineProperty(held, "current", {
+      configurable: true,
+      get: () => hidden && !holding(),
+      set: v => { if (v || !hidden || !holding()) hidden = v; },
+    });
+  };
+
   const flag = (c, on) => { if (root.classList.contains(c) !== !!on) root.classList.toggle(c, !!on); };
   const moving = () => /cinema-(library-)?npv/.test(root.dataset.transition || "");
   const update = () => {
@@ -108,6 +152,7 @@
     flag("full", use);
     const s = use && song(), m = use && mode(), look = use && !s.ad && m !== "video";
     if (box) { // even when not restyled: the hidden top bar needs some of the tags
+      hold();
       bar = document.querySelector(BAR)?.parentElement || null;
       tagParts();
     }
