@@ -227,4 +227,16 @@
   setInterval(() => { if (location.pathname !== path) pageChanged(); }, 700);
   addEventListener("popstate", pageChanged);
   addEventListener("cs:page", pageChanged);
+
+  // the cover in the now playing panel, once it's loaded: user.css keeps it in place while the next one loads.
+  // Changed only after the fade above, when the image covers it completely
+  let newest = null;
+  document.addEventListener("load", ({ target: im }) => {
+    if (!im.matches?.('[data-npv-root] [data-testid="cover-art-slot"] img')) return;
+    newest = im;
+    const src = im.currentSrc || im.src;
+    Promise.allSettled(im.getAnimations().map(a => a.finished)).then(() => {
+      if (newest === im) html.style.setProperty("--npv-cover", `url(${JSON.stringify(src)})`);
+    });
+  }, true);
 })();
