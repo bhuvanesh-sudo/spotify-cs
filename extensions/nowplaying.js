@@ -17,8 +17,8 @@
     // songs and podcasts first, then the different markup Spotify uses for ads
     const t = bar.querySelector('[data-testid="context-item-link"]') || bar.querySelector('[data-testid="context-item-info-title"]');
     const by = bar.querySelector('[data-testid="now-playing-widget-v2-byline"]') || t?.nextElementSibling;
-    const meta = navigator.mediaSession?.metadata; // local files, for example, have no link
-    const text = t?.textContent.trim() || meta?.title;
+    const meta = navigator.mediaSession?.metadata; // local files have no link, just text
+    const text = (t || bar.querySelector('[data-testid="now-playing-widget-v2"] [dir="auto"]'))?.textContent.trim() || meta?.title;
     if (!text) return null;
     // a set, because scrolling text can hold a second copy of the names
     const names = new Set([...by?.querySelectorAll('[dir="auto"]') || []].map(a => a.textContent.trim()));

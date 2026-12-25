@@ -1,9 +1,12 @@
 (() => {
   const FALLBACK = ["#e8e4da", "#f5f2ea"]; // off-white, for covers with no real colour
   const root = document.documentElement.style;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = 48;
-  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  const board = () => {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 48;
+    return cv.getContext("2d", { willReadFrequently: true });
+  };
+  let ctx = board();
   const log = (...a) => console.log("[accent]", ...a);
   const WIDGET = 'aside[data-testid="now-playing-bar"] img[data-testid="cover-art-image"]';
   const ANY = 'img[data-testid="cover-art-image"]';
@@ -33,30 +36,33 @@
   const layer = () => { const d = document.createElement("div"); d.className = "bd"; return d; };
   let layers = [layer()]; // the last one is on top
   document.body.prepend(layers[0]);
-  const bcv = document.createElement("canvas");
-  bcv.width = bcv.height = 128;
-  const bctx = bcv.getContext("2d");
   // blur, zoom and darken once here at 128px, so the window only has one plain image to draw
   const DIM = .8; // higher is darker; the settings panel overrides it
   const backdrop = img => {
+    const bcv = document.createElement("canvas");
+    bcv.width = bcv.height = 128;
+    const bctx = bcv.getContext("2d");
     bctx.filter = "blur(3.6px) saturate(1.3)";
     bctx.drawImage(img, -13, -13, 154, 154);
     bctx.filter = "none";
     bctx.fillStyle = `rgba(10, 11, 13, ${html.dataset.dim || DIM})`;
     bctx.fillRect(0, 0, 128, 128);
-    return bcv.toDataURL("image/png");
+    try { return bcv.toDataURL("image/png"); } catch { return bcv; } // may be shown but not read: then the drawing itself
   };
   let lastBd = "", bdTok = 0;
   const setBackdrop = async bd => {
     if (!bd || !html.classList.contains("bd-on")) return;
     const id = ++bdTok;
-    const im = new Image();
-    im.src = bd;
-    try { await im.decode(); } catch {}
+    const url = typeof bd === "string";
+    if (url) {
+      const im = new Image();
+      im.src = bd;
+      try { await im.decode(); } catch {}
+    }
     if (id !== bdTok || !html.classList.contains("bd-on")) return; // switched off meanwhile
     // all at once, without waiting for a frame: there are none while Spotify is minimised
     const next = layer(), under = layers;
-    next.style.backgroundImage = `url("${bd}")`;
+    if (url) next.style.backgroundImage = `url("${bd}")`; else next.append(bd);
     under[under.length - 1].after(next);
     void next.offsetWidth; // so it starts out invisible
     next.classList.add("on");
@@ -99,7 +105,13 @@
       if (w[k] < 0.8) return apply(...FALLBACK, bd);
       const h = sh[k] / w[k], s = Math.max(.5, Math.min(.9, ss[k] / w[k]));
       apply(hex(h, s, .58), hex(h, s, .66), bd);
-    } catch (e) { log("extract failed", e.message); apply(...FALLBACK); }
+    } catch (e) { // the cover of a local file, whose colours can't be read
+      log("extract failed", e.message);
+      ctx = board(); // the browser never lets the old one be read again
+      let bd;
+      try { bd = backdrop(img); } catch {}
+      apply(...FALLBACK, bd);
+    }
   };
 
   const viaFetch = async src => {
@@ -108,12 +120,20 @@
     try { extract(bmp, src); } finally { bmp.close(); }
   };
 
+  // last resort for covers that may only be shown: enough for the backdrop
+  const viaShown = src => {
+    const im = new Image();
+    im.onload = () => extract(im, src);
+    im.onerror = () => { if (src === wanted) apply(...FALLBACK); };
+    im.src = src;
+  };
+
   const load = src => {
     wanted = src;
     const im = new Image();
     im.crossOrigin = "anonymous";
     im.onload = () => extract(im, src);
-    im.onerror = () => viaFetch(src).catch(e => { log("fetch failed", e.message); if (src === wanted) apply(...FALLBACK); });
+    im.onerror = () => viaFetch(src).catch(e => { log("fetch failed", e.message); viaShown(src); });
     im.src = src;
   };
 
@@ -187,7 +207,9 @@
   // pinned. No title (yet), no mark: it would end up on more than the cover
   const tagSlot = () => {
     const img = document.querySelector(WIDGET), bar = img?.closest("aside");
-    const title = bar?.querySelector('[data-testid="context-item-link"], [data-testid="context-item-info-title"]');
+    // the title of a local file isn't marked: it's the first text there
+    const title = bar?.querySelector('[data-testid="context-item-link"], [data-testid="context-item-info-title"]')
+      || bar?.querySelector('[data-testid="now-playing-widget-v2"] [dir="auto"]');
     for (const e of document.querySelectorAll("[data-cover-slot]")) if (!title || e.contains(title)) e.removeAttribute("data-cover-slot");
     if (!title || img.closest("[data-cover-slot]") || img.contains(title)) return;
     let el = img;
@@ -248,6 +270,22 @@
   setInterval(() => { if (address() !== path) pageChanged(); }, 700);
   addEventListener("popstate", pageChanged);
   addEventListener("cs:page", pageChanged);
+
+  // The panel sometimes ends up without the cover although the player bar has it, mostly with local files. When that
+  // lasts, show the bar's there (user.css)
+  let without = 0;
+  const lend = () => {
+    const slot = document.querySelector('[data-npv-root] [data-testid="cover-art-slot"]'), im = document.querySelector(WIDGET);
+    const lacks = !!slot?.querySelector('[data-testid="cover-art-placeholder"]');
+    without = lacks ? without + 1 : 0;
+    const on = without > 2 && !!im?.naturalWidth;
+    if (on) {
+      const v = `url(${JSON.stringify(hi(im.currentSrc || im.src))})`;
+      if (html.style.getPropertyValue("--npv-cover") !== v) html.style.setProperty("--npv-cover", v);
+    }
+    if (slot && slot.hasAttribute("data-lent") !== on) slot.toggleAttribute("data-lent", on);
+  };
+  setInterval(() => { if (!document.hidden) lend(); }, 400);
 
   // the cover in the now playing panel, once it's loaded: user.css keeps it in place while the next one loads.
   // Changed only after the fade above, when the image covers it completely

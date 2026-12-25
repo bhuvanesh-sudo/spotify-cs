@@ -22,11 +22,12 @@
     const bar = document.querySelector(BAR);
     const t = bar?.querySelector('[data-testid="context-item-link"]');
     const by = bar?.querySelector('[data-testid="now-playing-widget-v2-byline"]');
-    const meta = navigator.mediaSession?.metadata; // local files, for example, have no link
+    const meta = navigator.mediaSession?.metadata;
+    const plain = bar?.querySelector('[data-testid="now-playing-widget-v2"] [dir="auto"]'); // local files have no link, just text
     const names = new Set([...by?.querySelectorAll('[dir="auto"]') || []].map(a => a.textContent.trim()));
     return {
       ad: !t && !!bar?.querySelector('[data-testid="context-item-info-title"]'),
-      title: t?.textContent.trim() || meta?.title || "",
+      title: (t || plain)?.textContent.trim() || meta?.title || "",
       artist: [...names].join(", ") || by?.textContent.trim() || meta?.artist || "",
       cover: bar?.querySelector('img[data-testid="cover-art-image"]')?.src.replace(/ab67616d0000[0-9a-f]{4}/, "ab67616d0000b273") || "",
     };
@@ -193,8 +194,15 @@
   const seen = () => { first = false; try { localStorage.setItem(FIRST, "1"); } catch {} };
 
   const paint = () => {
-    const src = document.querySelector(".bd.on")?.style.backgroundImage || "";
-    for (const e of [back, edge]) if (e.style.backgroundImage !== src) e.style.backgroundImage = src;
+    const on = document.querySelector(".bd.on"), src = on?.style.backgroundImage || "", drawn = on?.querySelector("canvas") || null;
+    for (const e of [back, edge]) {
+      if (e.style.backgroundImage !== src) e.style.backgroundImage = src;
+      if (e.drawn === drawn) continue; // a picture that can only be drawn, not copied by address (accent.js)
+      e.drawn = drawn;
+      const copy = drawn?.cloneNode();
+      copy?.getContext("2d").drawImage(drawn, 0, 0);
+      e.replaceChildren(...copy ? [copy] : []);
+    }
   };
   // Spotify brings its controls up whenever the music stops, which includes the gap between two songs, and when a
   // shortcut pauses or skips. Only the mouse (and Tab, to reach the controls) should. It remembers whether they're

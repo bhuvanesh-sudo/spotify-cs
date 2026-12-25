@@ -315,6 +315,7 @@ html.np #cat > div { pointer-events: none; }
     pointer-events: none;
 }
 .bd.on, .bd.under { opacity: 1; }
+:is(.bd, [data-full-back], [data-full-edge]) > canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 html.bd-on #main-view { background: transparent !important; }
 html.bd-on #main-view section,
 html.bd-on #main-view [class*="legacy-list-row"] {
@@ -408,6 +409,10 @@ html.bd-on.bd-panels [data-panel="over"] :has(> [data-testid="entity-image"]) { 
 [data-npv-root] [data-testid="cover-art-slot"] img[data-image-status="loading"],
 [data-npv-root] [data-testid="cover-art-placeholder"] { animation: cover-wait 1.5s step-end; }
 @keyframes cover-wait { from { opacity: 0; } }
+/* in playlists of your own the cover sits in a wrapper without a height, so all that isn't square itself doesn't fill the square */
+[data-npv-root] [data-testid="cover-art-slot"] [data-testid="cover-drop-target"] { height: 100%; }
+/* the player bar's cover, where the panel has none (accent.js) */
+[data-lent] [data-testid="cover-art-placeholder"] { opacity: 0; animation: none !important; }
 /* its cards (about the artist, credits, next in queue): a darker see-through box over the backdrop. A plain colour,
    no blur, so it costs nothing extra. The artist card is a box in a box, only the outer one is coloured */
 html.bd-on.bd-panels [data-npv-root] { --section-background-base: rgba(0, 0, 0, .35) !important; }
