@@ -65,8 +65,11 @@ aside[data-testid="now-playing-bar"],
 [data-encore-id="card"]:hover::after { background: transparent !important; }
 
 /* rows */
-[data-testid="tracklist-row"] { border-radius: 6px; }
-[data-testid="tracklist-row"]:hover { background: color-mix(in srgb, var(--accent) 10%, rgba(255, 255, 255, .04)) !important; }
+[data-testid="tracklist-row"] { border-radius: 6px; transition: background-color .15s ease; }
+[data-testid="tracklist-row"]:hover { background: color-mix(in srgb, var(--accent) 10%, rgba(255, 255, 255, .04)) !important; transition-duration: .06s; }
+/* clicked ones: a stronger shade of the same, also under the mouse. Spotify's is a flat grey */
+[aria-selected="true"] > [data-testid="tracklist-row"] { background: color-mix(in srgb, var(--accent) 24%, rgba(255, 255, 255, .06)) !important; transition-duration: .06s; }
+[aria-selected="true"] > [data-testid="tracklist-row"]:hover { background: color-mix(in srgb, var(--accent) 29%, rgba(255, 255, 255, .06)) !important; }
 
 /* progress / volume */
 [data-testid="playback-progressbar"],
@@ -439,6 +442,21 @@ html.full #cover-pop { display: none; }
 html.full-view #full-cover { opacity: 1; visibility: visible; transition: opacity .35s ease, left .5s cubic-bezier(.2, .7, .2, 1), width .5s cubic-bezier(.2, .7, .2, 1); }
 html.full-lyrics #full-cover { text-align: left; }
 html.np #full-cover, html.full-scrolled #full-cover { opacity: 0; }
+/* the fullscreen button: a copy travels between the small cover and this one (fullscreen.js) */
+#cover-flight {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 9;
+    object-fit: cover;
+    border-radius: 16px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .5);
+    transform-origin: 0 0;
+    will-change: transform;
+    pointer-events: none;
+}
+html.full-fly #full-cover { transition: none; }
+html.full-fly #full-cover .art, [data-away] { opacity: 0 !important; }
 /* Opening and closing: Spotify turns the cover in the now playing panel into its own fullscreen artwork. Hand that part to
    the large cover instead, so the one grows into the other. A name may only be used once at a time */
 html.full-view[data-transition] #full-cover { transition: none; view-transition-name: full-cover; }
@@ -478,6 +496,9 @@ html.nav-hide [data-full], html.nav-hide [data-full-side], html.nav-hide [data-f
 html.full-look.bd-on [data-full] { margin-bottom: calc(-1 * (var(--now-playing-bar-height, 72px) + var(--bottom-bar-height, 0px) + var(--panel-gap, 8px))) !important; }
 /* and does so at once: Spotify's .3s slide would leave the black gap above the bar in view while opening */
 html.full-look.bd-on [data-full] { transition-property: margin-top !important; }
+/* nor the one down from under the top bar, half a second later: with that hidden there's nowhere to slide from */
+html.nav-hide [data-full] { transition-property: margin-bottom !important; }
+html.nav-hide.full-look.bd-on [data-full] { transition-property: none !important; }
 /* between it and an open side panel: a thin line as next to the page, not a black gap (an outline here, a strip there) */
 html.full-look.bd-on [data-full] { outline: 0 !important; }
 html.full-look.bd-on [data-full-side]::before {

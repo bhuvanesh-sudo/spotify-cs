@@ -94,6 +94,90 @@
     for (const [k, v] of Object.entries({ x: r.left + r.width * (side ? .27 : .5), y: r.top + h * .52, s })) {
       if (view.style.getPropertyValue("--" + k) !== v + "px") view.style.setProperty("--" + k, v + "px");
     }
+    aim?.();
+  };
+
+  // The fullscreen button also changes the window's size, and the browser drops Spotify's opening and closing animation
+  // when that happens. So there it's skipped, and a copy of the cover (#cover-flight) travels between the small cover and
+  // the large one instead. It stays put until the window has its new size.
+  const BUTTON = '[data-testid="fullscreen-mode-button"]';
+  let toggled = -1e9, resizing = null, sized = () => {}, aim = null, land = null;
+  addEventListener("click", e => {
+    if (!e.target.closest?.(BUTTON)) return;
+    toggled = performance.now();
+    resizing = new Promise(r => { sized = r; setTimeout(r, 500); }); // or it doesn't change at all
+  }, true);
+  document.addEventListener("fullscreenchange", () => { toggled = performance.now(); sized(); }); // Esc comes in here
+  // the small cover on screen: pinned, in the now playing panel, or in the player bar
+  const small = () => [document.body.classList.contains("cover-pinned") && document.getElementById("cover-pop"),
+    document.querySelector('[data-npv-root] [data-testid="cover-art-slot"] img'), document.querySelector(`${BAR} img[data-testid="cover-art-image"]`)]
+    .find(e => {
+      const r = e && e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect();
+      return r?.width && r.left >= 0 && r.right <= innerWidth && r.top + r.height / 2 > 0 && r.top + r.height / 2 < innerHeight;
+    });
+  const large = () => root.classList.contains("full-view") ? art : null;
+  const drawn = () => new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 100); }); // no frames while minimised
+  const SIZE = 640; // the copy only ever gets smaller than this, so it stays sharp
+  const carry = async (opening, from, src) => {
+    land?.();
+    const target = opening ? large : small, playing = [];
+    const fade = (e, opts) => { const a = e.animate([{ opacity: 0 }, {}], { duration: 300, easing: "ease", fill: "backwards", ...opts }); playing.push(a); return a; };
+    let copy = null, over = false;
+    const done = land = () => {
+      if (over) return;
+      over = true;
+      if (land === done) land = aim = null;
+      copy?.remove();
+      root.classList.remove("full-fly");
+      for (const a of playing) a.cancel();
+      for (const e of document.querySelectorAll("[data-away]")) e.removeAttribute("data-away");
+    };
+    const at = r => `translate(${r.left}px, ${r.top}px) scale(${r.width / SIZE})`;
+    if (from && src) {
+      copy = new Image(SIZE, SIZE);
+      copy.id = "cover-flight";
+      copy.decoding = "sync";
+      copy.src = src;
+      copy.style.transform = at(from);
+      document.body.append(copy);
+      root.classList.add("full-fly"); // the large cover itself is out of sight meanwhile (user.css)
+    }
+    // opening, the view fades in over the page. Closing, the page waits until the window has its size
+    const waiting = opening ? [title, artist] : [...document.getElementById("main-view")?.parentElement.children || []].filter(e => !e.querySelector(BAR));
+    if (opening && box) fade(box);
+    // user.css. The whole slot, as the last cover is kept behind the picture in it too
+    const hide = e => (e.closest('[data-testid="cover-art-slot"]') || e).setAttribute("data-away", "");
+    if (!opening && copy && small()) hide(small()); // not there twice
+    const held = waiting.map(e => { const a = fade(e); a.pause(); return a; });
+    await resizing;
+    if (over) return;
+    await drawn();
+    if (over) return;
+    update(); // the player bar may have moved after the view did
+    for (const a of held) a.play();
+    const goal = copy && target();
+    if (!goal) {
+      if (copy) await copy.animate([{}, { opacity: 0 }], { duration: 200, fill: "forwards" }).finished.catch(() => {});
+      return done();
+    }
+    if (!opening) hide(goal); // it can be another one by now
+    const way = () => [{ transform: at(from) }, { transform: at(goal.getBoundingClientRect()) }];
+    const flight = copy.animate(way(), { duration: 480, easing: "cubic-bezier(.3, .7, .2, 1)", fill: "forwards" });
+    aim = () => flight.effect.setKeyframes(way()); // its place may still change on the way
+    await flight.finished.catch(() => {});
+    done();
+  };
+  const animated = document.startViewTransition;
+  if (animated) document.startViewTransition = function (...args) {
+    const v = animated.apply(this, args);
+    if (!/^cinema-(library-)?npv$/.test(root.dataset.transition || "") || root.classList.contains("no-full") || performance.now() - toggled > 1000) return v;
+    // the page is still as it was: it changes a moment later
+    const opening = !box?.isConnected, cover = opening ? small() : large(), from = cover?.getBoundingClientRect();
+    const src = [...art.children].pop()?.src;
+    v.ready.catch(() => {});
+    v.skipTransition();
+    v.updateCallbackDone.then(() => { update(); return carry(opening, from, src); }).catch(e => { land?.(); console.log("[fullscreen]", e.message); });
+    return v;
   };
 
   // start in lyrics mode the first time; after that Spotify remembers whichever mode was picked last
