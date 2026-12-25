@@ -29,12 +29,20 @@
     };
   };
 
-  let cover = "";
+  let cover = "", gone = 0;
   const draw = () => {
     const s = song();
     if (!s) return false;
-    if (title.textContent !== s.title) title.textContent = s.title;
-    if (artist.textContent !== s.artist) artist.textContent = s.artist;
+    if (title.textContent !== s.title || artist.textContent !== s.artist) {
+      title.textContent = s.title;
+      artist.textContent = s.artist;
+      if (on) for (const e of [title, artist]) e.animate([{ opacity: 0 }, {}], { duration: 600, easing: "ease" });
+    }
+    if (s.cover) gone = 0;
+    else if (cover) { // between two songs there's none for a moment. Some songs have none, like local files
+      gone ||= performance.now();
+      if (performance.now() - gone > 2500) { cover = ""; art.replaceChildren(); }
+    }
     if (s.cover && s.cover !== cover) {
       cover = s.cover;
       const im = new Image();
@@ -44,12 +52,14 @@
         art.append(im);
         im.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease" }).finished.then(() => old.forEach(o => o.remove()));
       };
+      im.onerror = () => { if (im.src === cover) cover = ""; }; // tried again on the next look
       im.src = cover;
       cover = im.src;
     }
     return true;
   };
 
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) lastInput = performance.now(); }); // back from minimised
   let on = false, lastInput = performance.now(), mx = 0, my = 0;
   const change = v => { on = v; root.classList.toggle("np", v); dispatchEvent(new Event("cs:np")); };
   const start = () => {

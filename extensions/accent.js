@@ -27,15 +27,12 @@
     return `#${f(0)}${f(8)}${f(4)}`;
   };
 
-  // blurred cover backdrop: two layers, decoded before crossfading
+  // blurred cover backdrop: decoded first, then faded in over the last one, which stays until it's covered
   const html = document.documentElement;
   html.classList.add("bd-on"); // settings.js takes it off again if the backdrop is switched off
-  const layers = [0, 1].map(() => {
-    const d = document.createElement("div");
-    d.className = "bd";
-    document.body.prepend(d);
-    return d;
-  });
+  const layer = () => { const d = document.createElement("div"); d.className = "bd"; return d; };
+  let layers = [layer()]; // the last one is on top
+  document.body.prepend(layers[0]);
   const bcv = document.createElement("canvas");
   bcv.width = bcv.height = 128;
   const bctx = bcv.getContext("2d");
@@ -49,22 +46,24 @@
     bctx.fillRect(0, 0, 128, 128);
     return bcv.toDataURL("image/png");
   };
-  let cur = 0, lastBd = "", bdTok = 0;
+  let lastBd = "", bdTok = 0;
   const setBackdrop = async bd => {
     if (!bd || !html.classList.contains("bd-on")) return;
     const id = ++bdTok;
     const im = new Image();
     im.src = bd;
     try { await im.decode(); } catch {}
-    if (id !== bdTok) return;
-    const next = layers[1 - cur];
+    if (id !== bdTok || !html.classList.contains("bd-on")) return; // switched off meanwhile
+    // all at once, without waiting for a frame: there are none while Spotify is minimised
+    const next = layer(), under = layers;
     next.style.backgroundImage = `url("${bd}")`;
-    requestAnimationFrame(() => {
-      next.classList.add("on");
-      layers[cur].classList.remove("on");
-      cur = 1 - cur;
-      dispatchEvent(new Event("cs:backdrop")); // fullscreen.js shows it too
-    });
+    under[under.length - 1].after(next);
+    void next.offsetWidth; // so it starts out invisible
+    next.classList.add("on");
+    for (const l of under) if (l.classList.replace("on", "under")) setTimeout(() => l.remove(), 700);
+    for (const l of under) if (!l.classList.contains("under")) l.remove();
+    layers = [...under.filter(l => l.isConnected), next];
+    dispatchEvent(new Event("cs:backdrop")); // fullscreen.js shows it too
   };
 
   let fromCover = FALLBACK;
@@ -80,7 +79,9 @@
     if (bd) { lastBd = bd; setBackdrop(bd); }
   };
 
-  const extract = img => {
+  let wanted = ""; // the cover asked for last: a slow one may arrive when another song is already playing
+  const extract = (img, src) => {
+    if (src !== wanted) return;
     try {
       ctx.clearRect(0, 0, 48, 48);
       ctx.drawImage(img, 0, 0, 48, 48);
@@ -104,14 +105,15 @@
   const viaFetch = async src => {
     const r = await fetch(src, { cache: "reload" });
     const bmp = await createImageBitmap(await r.blob());
-    try { extract(bmp); } finally { bmp.close(); }
+    try { extract(bmp, src); } finally { bmp.close(); }
   };
 
   const load = src => {
+    wanted = src;
     const im = new Image();
     im.crossOrigin = "anonymous";
-    im.onload = () => extract(im);
-    im.onerror = () => viaFetch(src).catch(e => { log("fetch failed", e.message); apply(...FALLBACK); });
+    im.onload = () => extract(im, src);
+    im.onerror = () => viaFetch(src).catch(e => { log("fetch failed", e.message); if (src === wanted) apply(...FALLBACK); });
     im.src = src;
   };
 
@@ -155,7 +157,8 @@
 
   window.addEventListener("click", e => {
     const img = document.querySelector(WIDGET);
-    if (!img || e.target.closest?.("#cat")) return;
+    // only what's in the player bar: not a menu or the settings lying over it. In fullscreen the large cover is there already
+    if (!img?.closest("aside").contains(e.target) || html.classList.contains("full")) return;
     const r = img.getBoundingClientRect();
     if (r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
       e.stopPropagation();
@@ -181,13 +184,15 @@
   }, true);
 
   // the small cover in the player bar, up to the part that also holds the title: user.css hides it while the big one is
-  // pinned. Text that can't be seen doesn't count as text here, so not while the bar is invisible (now-playing mode)
+  // pinned. No title (yet), no mark: it would end up on more than the cover
   const tagSlot = () => {
     const img = document.querySelector(WIDGET), bar = img?.closest("aside");
-    if (!img || img.closest("[data-cover-slot]") || !img.checkVisibility({ visibilityProperty: true })) return;
+    const title = bar?.querySelector('[data-testid="context-item-link"], [data-testid="context-item-info-title"]');
+    for (const e of document.querySelectorAll("[data-cover-slot]")) if (!title || e.contains(title)) e.removeAttribute("data-cover-slot");
+    if (!title || img.closest("[data-cover-slot]") || img.contains(title)) return;
     let el = img;
-    while (el.parentElement !== bar && !el.parentElement.innerText.trim()) el = el.parentElement;
-    el.setAttribute("data-cover-slot", "");
+    while (!el.parentElement.contains(title)) el = el.parentElement;
+    if (el !== bar) el.setAttribute("data-cover-slot", "");
   };
 
   setInterval(() => {
@@ -207,26 +212,40 @@
     if (!last) return; // nothing playing yet: the first cover picks up the rest by itself
     if (changed("dim")) load(last); // redraws the backdrop
     else if (changed("backdrop")) {
-      if (html.classList.contains("bd-on")) setBackdrop(lastBd); else layers.forEach(l => l.classList.remove("on"));
+      if (html.classList.contains("bd-on")) setBackdrop(lastBd); else layers.forEach(l => l.classList.remove("on", "under"));
     }
   });
 
+  // The address bar never changes in Spotify: its router keeps the page's address, and React hands that router down to
+  // everything on the page
+  let router = null;
+  const address = () => {
+    const mv = document.getElementById("main-view");
+    if (!router && mv) for (let f = mv[Object.keys(mv).find(k => k.startsWith("__reactFiber$"))]; f && !router; f = f.return) {
+      const n = f.memoizedProps?.value?.navigator;
+      if (typeof n?.location?.pathname === "string") router = n;
+    }
+    return router?.location.pathname ?? null;
+  };
+
   // profile pages keep stock Spotify colours
   const checkPage = () => {
+    const at = address();
+    if (at !== null) return void html.classList.toggle("is-profile", /^\/(user\/[^/]|id\/[^/]+\/username\/)/.test(at));
     const head = (document.querySelector("#main-view main")?.textContent || "").slice(0, 80);
-    html.classList.toggle("is-profile", /^\/user\//.test(location.pathname) || head.includes("Profile"));
+    html.classList.toggle("is-profile", head.includes("Profile"));
   };
   // reading textContent is expensive on big playlists, so only do it when the page changes;
   // "cs:page" comes from header.js and covers page swaps that don't touch the URL
   let path = "", retries = [];
   const pageChanged = () => {
-    path = location.pathname;
+    path = address();
     retries.forEach(clearTimeout);
     checkPage();
     retries = [400, 1200].map(ms => setTimeout(checkPage, ms));
   };
   pageChanged();
-  setInterval(() => { if (location.pathname !== path) pageChanged(); }, 700);
+  setInterval(() => { if (address() !== path) pageChanged(); }, 700);
   addEventListener("popstate", pageChanged);
   addEventListener("cs:page", pageChanged);
 

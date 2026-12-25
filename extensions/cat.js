@@ -254,7 +254,7 @@
         el.hidden = off() || !l;
         if (el.hidden) { placed = false; await wait(500); continue; }
         const fresh = !placed;
-        if (fresh) { sit(l); placed = true; }
+        if (fresh) { sit(l); placed = true; appear(); }
         if (sleepy()) {
           if (away(bed)) { await act("alert", 400, 200, false); await goHome(bed); await act("tired", 1300, 300, true, bed); }
           await act("sleep", 5000, 500, true, bed);
@@ -268,7 +268,21 @@
     }
   };
   const interrupt = () => { scene++; cut(); };
-  const startle = () => { el.hidden = true; placed = false; home = root.classList.contains("np") ? .85 : 1; interrupt(); };
+  // it doesn't blink from one place to another: a copy fades out where it was, while it fades in at its new place
+  const vanish = () => {
+    if (el.hidden || calm.matches) return;
+    const ghost = el.cloneNode();
+    ghost.className = "cat-ghost";
+    ghost.removeAttribute("id");
+    document.body.append(ghost);
+    ghost.animate([{}, { opacity: 0 }], { duration: 250, fill: "forwards" });
+    setTimeout(() => ghost.remove(), 250);
+  };
+  const appear = () => {
+    const np = root.classList.contains("np"); // there it waits for the cover
+    if (!calm.matches) el.animate([{ opacity: 0 }, {}], { duration: np ? 900 : 350, delay: np ? 500 : 0, easing: "ease", fill: "backwards" });
+  };
+  const startle = () => { vanish(); el.hidden = true; placed = false; home = root.classList.contains("np") ? .85 : 1; interrupt(); };
   // the cover opening, closing or moving changes the way there
   const where = () => String(cover()?.map(Math.round));
   let known = where();

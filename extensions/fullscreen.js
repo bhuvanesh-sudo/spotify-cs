@@ -29,10 +29,18 @@
     };
   };
 
-  let cover = "";
+  let cover = "", gone = 0;
   const draw = s => {
-    if (title.textContent !== s.title) title.textContent = s.title;
-    if (artist.textContent !== s.artist) artist.textContent = s.artist;
+    if (title.textContent !== s.title || artist.textContent !== s.artist) {
+      title.textContent = s.title;
+      artist.textContent = s.artist;
+      if (root.classList.contains("full-view")) for (const e of [title, artist]) e.animate([{ opacity: 0 }, {}], { duration: 600, easing: "ease" });
+    }
+    if (s.cover) gone = 0;
+    else if (cover) { // between two songs there's none for a moment. Some songs have none, like local files
+      gone ||= performance.now();
+      if (performance.now() - gone > 2500) { cover = ""; art.replaceChildren(); }
+    }
     if (!s.cover || s.cover === cover) return;
     const src = cover = s.cover, im = new Image();
     im.onload = () => {
@@ -174,7 +182,8 @@
     const idle = !!box && !!getComputedStyle(box).getPropertyValue("--bottom-bar-height").trim();
     flag("full-idle", look && idle);
     flag("view-idle", idle); // for topbar.js, restyled or not
-    flag("full-view", look && !moving() && (m === "artwork" || root.classList.contains("full-lyrics")));
+    // from the first moment on, as it takes part in Spotify's animation (user.css)
+    flag("full-view", look && (m === "artwork" || root.classList.contains("full-lyrics")));
     if (look) place();
     if (!look || m === "lyrics") { flag("full-scrolled", false); view.style.removeProperty("--scroll"); }
     if (look && first && !moving()) {
@@ -212,5 +221,10 @@
     view.style.setProperty("--scroll", -e.target.scrollTop + "px");
     flag("full-scrolled", e.target.scrollTop > 40);
   }, { capture: true, passive: true });
-  setInterval(() => { if (!document.hidden) { watch(); update(); } }, 500);
+  setInterval(() => {
+    if (document.hidden) return;
+    watch();
+    update();
+    if (!box && !root.classList.contains("no-full")) draw(song()); // so the cover is loaded by the time it opens
+  }, 500);
 })();

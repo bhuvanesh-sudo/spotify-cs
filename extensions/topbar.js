@@ -109,7 +109,7 @@
   // through the corner around them, or leaving the page there. The window-drag strip gets no mouse
   // events either, so each hover spot is cut out of it; the gaps between them still drag the window.
   const LEFT = 72, RIGHT = 184, BAR = 72;
-  let y = 0, hideT = 0;
+  let y = Infinity, hideT = 0; // not over the bar until the mouse says so
 
   // hover spots as [left, right] in page pixels
   let spots = [], spotSig = "";

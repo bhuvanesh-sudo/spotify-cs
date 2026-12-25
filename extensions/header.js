@@ -53,21 +53,23 @@
 
   // <main> stays mounted while Spotify swaps the page inside it, so a CSS animation on it only
   // ever plays once. Play it from here whenever the page's identity changes instead.
-  let pageKey = null;
+  let pageKey = null, shown = null, name = "";
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const checkPage = () => {
     const main = mv.querySelector("main");
     const page = main?.querySelector('section[data-testid], [data-testid$="-page"]') || main?.querySelector("section");
     if (!page) return;
     // playlists/artists carry their uri, the rest are told apart by title
-    const id = page.dataset.testUri || page.querySelector("h1")?.textContent
-      || location.pathname.replace(/^\/search\/.*/, "/search");
-    const key = `${page.dataset.testid}|${id}`;
+    const title = page.querySelector("h1")?.textContent || "";
+    const key = `${page.dataset.testid}|${page.dataset.testUri || title}`;
     if (key === pageKey) return;
+    const late = page === shown && (!name || name === title); // the same page, which only now got its title
     pageKey = key;
-    if (!calm.matches && !document.documentElement.classList.contains("no-transitions")) main.animate(
-      [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
-      { duration: 220, easing: "cubic-bezier(.2, .7, .2, 1)" });
+    shown = page;
+    name = title;
+    if (!late && !calm.matches && !document.documentElement.classList.contains("no-transitions")) main.animate(
+      [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+      { duration: 320, easing: "cubic-bezier(.2, .7, .2, 1)" });
     dispatchEvent(new Event("cs:page"));
   };
 
@@ -147,6 +149,8 @@
           else if (m.attributeName === "data-test-uri" || m.target.matches(TITLE)) swapped = true;
         } else for (const n of m.addedNodes) n.nodeType === 1 ? added.add(n) : swapped = true;
       }
+      // a new page starts to fade in right away: waiting for the next frame would show it for a moment first
+      if ([...added].some(n => n.isConnected && (n.matches("section, main") || n.querySelector("section")))) checkPage();
       if (queued || !(swapped || added.size || changed.size)) return;
       queued = true;
       requestAnimationFrame(flush);

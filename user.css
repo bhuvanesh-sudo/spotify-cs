@@ -176,7 +176,7 @@ html.nav-hide:not(.nav-show) #nav-spots { display: block; }
    So it's 2px wider than the gap and lies under the panels, which cover the excess. Its inner corners
    follow the panels'; it reaches 24px past the window, so the outer curve they need stays out of sight */
 html:not(.no-frame) #main::before,
-html.np:not(.no-frame) body::after {
+html:not(.no-frame) body::after {
     content: "";
     position: fixed;
     inset: -24px;
@@ -196,7 +196,9 @@ html.np:not(.no-frame) body::after {
     --ry: calc(var(--top) + var(--round) - 2px);
     border-radius: var(--rx) / var(--ry) var(--ry) var(--rx) var(--rx);
 }
-html.np:not(.no-frame) body::after { z-index: 6; } /* #main fades out there, strip included */
+/* #main fades out there, strip included, so a second one takes over. It leaves again once #main is back */
+html:not(.no-frame) body::after { z-index: 6; opacity: 0; visibility: hidden; transition: opacity .1s .45s, visibility 0s .55s; }
+html.np:not(.no-frame) body::after { opacity: 1; visibility: visible; transition: none; }
 
 /* the panels above the player bar end in round corners too, with the backdrop showing behind the outer two: fill those in
    from the black strip around the bar, which starts right where the panels end */
@@ -277,7 +279,7 @@ html:not(.no-folder-covers) [data-folder-icon] {
 }
 
 /* the cat (cat.js): above now-playing mode and the window border, below menus and the settings panel */
-#cat {
+#cat, .cat-ghost {
     position: fixed;
     left: 0;
     top: 0;
@@ -309,7 +311,7 @@ html.np #cat > div { pointer-events: none; }
     transition: opacity .6s ease;
     pointer-events: none;
 }
-.bd.on { opacity: 1; }
+.bd.on, .bd.under { opacity: 1; }
 html.bd-on #main-view { background: transparent !important; }
 html.bd-on #main-view section,
 html.bd-on #main-view [class*="legacy-list-row"] {
@@ -437,6 +439,20 @@ html.full #cover-pop { display: none; }
 html.full-view #full-cover { opacity: 1; visibility: visible; transition: opacity .35s ease, left .5s cubic-bezier(.2, .7, .2, 1), width .5s cubic-bezier(.2, .7, .2, 1); }
 html.full-lyrics #full-cover { text-align: left; }
 html.np #full-cover, html.full-scrolled #full-cover { opacity: 0; }
+/* Opening and closing: Spotify turns the cover in the now playing panel into its own fullscreen artwork. Hand that part to
+   the large cover instead, so the one grows into the other. A name may only be used once at a time */
+html.full-view[data-transition] #full-cover { transition: none; view-transition-name: full-cover; }
+html.full-view[data-transition] #full-cover .art { view-transition-name: cinema-npv-media; }
+html.full-view[data-transition] :is([data-full-media], [data-npv-root]) * { view-transition-name: none !important; }
+/* above the background, which fades in at the same time and would dim it */
+html.full-view[data-transition]::view-transition-group(cinema-npv-media),
+html.full-view[data-transition]::view-transition-group(full-cover) { z-index: 2; }
+html[data-transition]::view-transition-old(full-cover),
+html[data-transition]::view-transition-new(full-cover) { height: 100%; object-fit: none; object-position: center bottom; }
+/* these would disappear behind the pictures of the page that Spotify animates */
+html[data-transition] #cat:not([hidden]) { view-transition-name: cat; }
+html[data-transition] #cat-tree:not([hidden]) { view-transition-name: cat-tree; }
+html[data-transition]:not(.full) body.cover-pinned #cover-pop { view-transition-name: cover-pop; }
 #full-cover .art { position: relative; aspect-ratio: 1; border-radius: 12px; background: rgba(255, 255, 255, .04); box-shadow: 0 24px 70px rgba(0, 0, 0, .5); }
 #full-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
 #full-cover .title {
@@ -491,6 +507,7 @@ html.full-look.bd-on [data-full-scroll] { background: transparent !important; }
 html.full-look.bd-on [data-full-media] > div:first-child { background: none !important; transition: none !important; }
 html.full-look.bd-on [data-full-cards] { --background-base: transparent; }
 /* the cards wait below until scrolled to, instead of peeking out behind the bar */
+html.full-look [data-full-cards] { transition: opacity .3s ease; }
 html.full-look:not(.full-scrolled) [data-full-cards] { opacity: 0 !important; }
 
 /* lyrics on the right half */
@@ -517,9 +534,9 @@ html.full-look [data-testid="lyrics-line"] { transition: color .3s ease, opacity
 html.full-lyrics [data-testid="lyrics-line"] { font-size: clamp(20px, 3.8vh, 56px); line-height: 1.3; }
 
 /* now-playing mode (nowplaying.js, Alt+N) */
-#main { transition: opacity .25s ease; }
+#main { transition: opacity .4s ease; }
 html.np #main { opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility 0s .9s; }
-html.np #cover-pop { opacity: 0 !important; }
+html.np #cover-pop { opacity: 0 !important; pointer-events: none !important; }
 html.np body { cursor: none; }
 html.np .body-drag-top { -webkit-app-region: no-drag !important; }
 #now-playing {
@@ -533,7 +550,7 @@ html.np .body-drag-top { -webkit-app-region: no-drag !important; }
     visibility: hidden;
     pointer-events: none;
     text-align: center;
-    transition: opacity .25s ease, visibility 0s .25s;
+    transition: opacity .35s ease, visibility 0s .35s;
 }
 html.np #now-playing { opacity: 1; visibility: visible; transition: opacity 1s ease .5s; }
 #now-playing .art { position: relative; width: min(54vh, 60vw); aspect-ratio: 1; border-radius: 8px; box-shadow: 0 24px 80px rgba(0, 0, 0, .55); }
@@ -550,9 +567,11 @@ html.np #now-playing { opacity: 1; visibility: visible; transition: opacity 1s e
     place-items: center end;
     padding: 24px;
     background: rgba(0, 0, 0, .3);
+    transition: opacity .18s ease, display .18s allow-discrete;
     -webkit-app-region: no-drag;
 }
-#theme-settings[hidden] { display: none; }
+@starting-style { #theme-settings:not([hidden]) { opacity: 0; } }
+#theme-settings[hidden] { display: none; opacity: 0; pointer-events: none; }
 /* sizes, fonts and controls follow Spotify's own Settings page */
 #theme-settings .box {
     box-sizing: border-box;
