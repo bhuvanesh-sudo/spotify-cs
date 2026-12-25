@@ -18,6 +18,7 @@
     { id: "transitions", name: "Page transitions", desc: "Fade between pages, and as things scroll into view.", def: true, cls: "no-transitions", when: false },
     { id: "cat", name: "Cat", desc: "Lives on the progress bar.", def: true, cls: "no-cat", when: false },
     { id: "catRuns", name: "Cat runs around", desc: "Off, it sleeps on the progress bar. You can also click the cat.", def: true, cls: "cat-naps", when: false, needs: "cat" },
+    { id: "catAway", name: "Cat naps while you're away", desc: "It sleeps when another window has been in use for a few seconds. Saves power.", def: true, cls: "cat-always", when: false, needs: "cat" },
     { id: "catTree", name: "Cat tree", desc: "Somewhere to sleep in fullscreen and the expanded now-playing view.", def: true, cls: "no-cat-tree", when: false, needs: "cat" },
     ["Fullscreen"],
     { id: "full", name: "Fullscreen look", desc: "Blurred cover, large artwork and lyrics side by side. Off, it's Spotify's own.", def: true, cls: "no-full", when: false },

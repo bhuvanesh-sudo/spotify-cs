@@ -52,7 +52,7 @@
         art.append(im);
         im.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease" }).finished.then(() => old.forEach(o => o.remove()));
       };
-      im.onerror = () => { if (im.src === cover) cover = ""; }; // tried again on the next look
+      im.onerror = () => setTimeout(() => { if (im.src === cover) cover = ""; }, 10000); // then it's tried again
       im.src = cover;
       cover = im.src;
     }

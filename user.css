@@ -550,7 +550,18 @@ html.full-lyrics .over-cinema-scroll > div { left: 72% !important; }
 .over-cinema-scroll > div > * { animation: sync-in .25s ease-out 1.5s backwards; }
 @keyframes sync-in { from { opacity: 0; visibility: hidden; } }
 /* fade out before the header and the controls */
-html.full-look.bd-on [data-full-scroll]:has([data-full-lyrics]) { mask-image: linear-gradient(transparent 56px, #000 150px, #000 calc(100% - 220px), transparent calc(100% - 100px)); }
+/* by laying the backdrop over their edges. Masking the lyrics themselves looks the same but is worked out anew for the
+   whole view on every frame in which anything moves */
+[data-full-edge] { display: none; }
+html.full-look.bd-on [data-full-scroll]:has([data-full-lyrics]) + [data-full-edge] {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: #0a0b0d center / cover no-repeat;
+    mask-image: linear-gradient(#000 56px, transparent 150px, transparent calc(100% - 220px), #000 calc(100% - 100px));
+    transition: background-image .6s ease;
+    pointer-events: none;
+}
 html.full-look [data-testid="lyrics-line"] { transition: color .3s ease, opacity .3s ease !important; }
 html.full-lyrics [data-testid="lyrics-line"] { font-size: clamp(20px, 3.8vh, 56px); line-height: 1.3; }
 

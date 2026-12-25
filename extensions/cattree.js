@@ -54,9 +54,10 @@
   // between the song on the left and the start of the progress bar, away from the lyrics; no tree where that's too narrow
   const place = () => {
     const on = c => root.classList.contains(c);
-    const bar = document.querySelector('aside[data-testid="now-playing-bar"]');
-    const line = bar?.querySelector('[data-testid="playback-progressbar"]')?.getBoundingClientRect();
-    let ok = on("full-look") && !on("np") && !on("no-cat") && !on("no-cat-tree") && !!line?.width;
+    let ok = on("full-look") && !on("np") && !on("no-cat") && !on("no-cat-tree");
+    const bar = ok && document.querySelector('aside[data-testid="now-playing-bar"]');
+    const line = bar && bar.querySelector('[data-testid="playback-progressbar"]')?.getBoundingClientRect();
+    ok &&= !!line?.width;
     if (ok) {
       const d = devicePixelRatio || 1, unit = Math.max(1, Math.round(d)) / d, w = W * unit;
       const end = line.left - 52; // the elapsed time is in between

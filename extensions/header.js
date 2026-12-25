@@ -125,6 +125,7 @@
   const added = new Set(), changed = new Set();
   let queued = false, swapped = false;
   const flush = () => {
+    if (!queued) return;
     queued = swapped = false;
     if (added.size) { tagTints(); tagHeads(); }
     const els = new Set(changed);
@@ -150,13 +151,15 @@
         } else for (const n of m.addedNodes) n.nodeType === 1 ? added.add(n) : swapped = true;
       }
       // a new page starts to fade in right away: waiting for the next frame would show it for a moment first
-      if ([...added].some(n => n.isConnected && (n.matches("section, main") || n.querySelector("section")))) checkPage();
+      if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && n.isConnected && (n.matches("section, main") || n.querySelector("section"))))) checkPage();
       if (queued || !(swapped || added.size || changed.size)) return;
       queued = true;
       requestAnimationFrame(flush);
+      setTimeout(flush, 1000); // there are no frames while minimised, and all of this would pile up
     });
     mo.observe(mv, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "data-test-uri"] });
     added.add(mv);
+    queued = true;
     flush();
   };
 

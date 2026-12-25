@@ -244,7 +244,9 @@
 
   const off = () => root.classList.contains("no-cat");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const sleepy = () => calm.matches || root.classList.contains("cat-naps") || root.classList.contains("np");
+  let elsewhere = false; // another window has been in use for a while: no need to keep drawing it
+  const sleepy = () => calm.matches || root.classList.contains("cat-naps") || root.classList.contains("np")
+    || (elsewhere && !root.classList.contains("cat-always"));
   let placed = false; // false: it appears on the ledge, true: it runs there from where it is
   const live = async () => {
     for (;;) {
@@ -263,7 +265,8 @@
         if (pose === "sleep" || fresh) await act("alert", 700, 350, false);
         climbed = null;
         await (away() ? roam : pick([dash, roam, roam]))();
-        if (!away() || !covering()) await rest();
+        // moving is what costs, sitting is nearly free: a few rests in a row between outings
+        if (!away() || !covering()) for (let n = Math.ceil(rnd(4, 10)); n > 0; n--) await rest();
       } catch (e) { if (!(e instanceof Startled)) { console.log("[cat]", e.message); await new Promise(r => setTimeout(r, 5000)); } }
     }
   };
@@ -294,7 +297,15 @@
   addEventListener("cs:np", startle);
   addEventListener("cs:tree", () => { if (sleepy()) home = spot(); interrupt(); });
   const change = () => { if (sleepy()) home = spot(); interrupt(); };
-  addEventListener("cs:settings", e => { if (e.detail.includes("cat")) startle(); else if (e.detail.includes("catRuns")) change(); });
+  addEventListener("cs:settings", e => { if (e.detail.includes("cat")) startle(); else if (e.detail.includes("catRuns") || (elsewhere && e.detail.includes("catAway"))) change(); });
+  let leaving = 0;
+  addEventListener("blur", () => {
+    clearTimeout(leaving);
+    leaving = setTimeout(() => { if (!document.hasFocus() && !elsewhere) { elsewhere = true; change(); } }, 8000);
+  });
+  const back = () => { clearTimeout(leaving); if (elsewhere) { elsewhere = false; change(); } };
+  addEventListener("focus", back);
+  addEventListener("pointerdown", back, true);
   // on press, as a running cat is gone by the time the button is released. settings.js remembers it
   hit.addEventListener("pointerdown", e => {
     if (e.button) return;

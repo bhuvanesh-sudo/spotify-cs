@@ -14,6 +14,9 @@
   document.body.append(view);
   const back = el("");
   back.setAttribute("data-full-back", "");
+  // the same picture again over the top and bottom of the lyrics, which so fade out before the header and the controls
+  const edge = el("");
+  edge.setAttribute("data-full-edge", "");
 
   const song = () => {
     const bar = document.querySelector(BAR);
@@ -49,7 +52,7 @@
       art.append(im);
       im.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease" }).finished.then(() => old.forEach(o => o.remove()), () => {});
     };
-    im.onerror = () => { if (src === cover) cover = ""; }; // tried again on the next look
+    im.onerror = () => setTimeout(() => { if (src === cover) cover = ""; }, 10000); // then it's tried again
     im.src = src;
   };
 
@@ -60,7 +63,10 @@
     tag(box, "data-full");
     tag(bar, "data-full-bar");
     for (const e of box.parentElement.children) if (e !== box && getComputedStyle(e).gridColumnStart === "right-sidebar") tag(e, "data-full-side");
-    tag(box.querySelector(".over-cinema-scroll")?.previousElementSibling, "data-full-scroll");
+    const after = box.querySelector(".over-cinema-scroll"), before = after?.previousElementSibling;
+    const scroll = before === edge ? edge.previousElementSibling : before;
+    tag(scroll, "data-full-scroll");
+    if (scroll && scroll.nextElementSibling !== edge) scroll.after(edge); // over the lyrics, under the header and the Sync button
     // Spotify's gradient is an empty layer behind everything else. For a second or two after opening it's plain grey, until
     // the cover's colours are worked out, so those can't be what it's recognised by
     for (const e of box.querySelectorAll("[data-full-scroll] div:empty:first-child")) {
@@ -188,7 +194,7 @@
 
   const paint = () => {
     const src = document.querySelector(".bd.on")?.style.backgroundImage || "";
-    if (back.style.backgroundImage !== src) back.style.backgroundImage = src;
+    for (const e of [back, edge]) if (e.style.backgroundImage !== src) e.style.backgroundImage = src;
   };
   // Spotify brings its controls up whenever the music stops, which includes the gap between two songs, and when a
   // shortcut pauses or skips. Only the mouse (and Tab, to reach the controls) should. It remembers whether they're

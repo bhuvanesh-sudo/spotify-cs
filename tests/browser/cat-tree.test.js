@@ -145,7 +145,7 @@ const WITH_CAT = ["accent", "cat", "cattree", "fullscreen", "settings"];
   await p.evaluate(() => dispatchEvent(new CustomEvent("cs:set", { detail: { id: "catRuns", value: true } })));
   await p.waitForTimeout(2500);
   await set(p, { open: true }, 4000);
-  o = await track(p, 6000);
+  o = await track(p, 26000); // it takes breaks
   check("awake: runs around as before", !o.some(zz) && jump(o) > 5, o.at(-1));
   await p.evaluate(() => document.querySelector("#cat > div").dispatchEvent(new PointerEvent("pointerdown", { button: 0, bubbles: true })));
   o = await track(p, 14000);
