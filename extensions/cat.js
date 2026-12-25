@@ -1,6 +1,7 @@
 (() => {
-  // The cat. It scratches, dashes along the progress bar (the cover in now-playing mode) and wanders all over
-  // the window, around the pinned cover. Clicking it sends it back to the bar (or the cat tree, cattree.js) to sleep, clicking again wakes it up. Uses every frame of oneko.gif: 8 x 4 frames of 32px.
+  // The cat. It scratches, dashes along the progress bar and wanders all over the window, around the pinned cover.
+  // In now-playing mode it always sleeps on the cover. Clicking it sends it back to the bar (or the cat tree,
+  // cattree.js) to sleep, clicking again wakes it up. Uses every frame of oneko.gif: 8 x 4 frames of 32px.
   const POSES = {
     idle: [[3, 3]], alert: [[7, 3]], tired: [[3, 2]], sleep: [[2, 0], [2, 1]], itch: [[5, 0], [6, 0], [7, 0]],
     wallN: [[0, 0], [0, 1]], wallS: [[7, 1], [6, 2]], wallE: [[2, 2], [2, 3]], wallW: [[4, 0], [4, 1]],
@@ -231,15 +232,15 @@
 
   const off = () => root.classList.contains("no-cat");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const sleepy = () => calm.matches || root.classList.contains("cat-naps");
+  const sleepy = () => calm.matches || root.classList.contains("cat-naps") || root.classList.contains("np");
   let placed = false; // false: it appears on the ledge, true: it runs there from where it is
   const live = async () => {
     for (;;) {
       try {
+        measure(); // first, as its seat depends on its size
         const l = sleepy() ? bed() : ledge();
         el.hidden = off() || !l;
         if (el.hidden) { placed = false; await wait(500); continue; }
-        measure();
         const fresh = !placed;
         if (fresh) { sit(l); placed = true; }
         if (sleepy()) {

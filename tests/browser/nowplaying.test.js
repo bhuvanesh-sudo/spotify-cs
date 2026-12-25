@@ -126,8 +126,40 @@ const svg = (c) => [
   await p.keyboard.press("Escape");
   await p.keyboard.press("Alt+n");
   await p.waitForTimeout(1600);
+  const cat = () =>
+    p.evaluate(() => {
+      const e = document.getElementById("cat"),
+        r = e.getBoundingClientRect(),
+        c = document.querySelector("#now-playing .art").getBoundingClientRect();
+      const frame = e.style.backgroundPosition
+        .split(" ")
+        .map((v) => Math.round(-parseFloat(v) / r.width))
+        .join();
+      return {
+        asleep: ["2,0", "2,1"].includes(frame),
+        onCover: Math.abs(r.top + (r.height * 30) / 32 - c.top) < 3 && r.left >= c.left - 1 && r.right <= c.right + 1,
+      };
+    });
+  const seen = [];
+  for (let i = 0; i < 40; i++) {
+    seen.push(await cat());
+    await p.waitForTimeout(200);
+  }
+  check(
+    "the cat sleeps on the cover the whole time",
+    seen.every((c) => c.asleep && c.onCover),
+    seen.find((c) => !c.asleep || !c.onCover),
+  );
   await p.keyboard.press("x");
   check("key ends it", !(await np()).on);
+  await p.waitForTimeout(2500);
+  check(
+    "and the cat is up again",
+    !(await cat()).asleep &&
+      (await p.evaluate(
+        () => !document.documentElement.classList.contains("cat-naps") && !/catRuns/.test(localStorage.themeSettings || ""),
+      )),
+  );
   await b.close();
   site.close();
   finish();
