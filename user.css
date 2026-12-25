@@ -198,6 +198,21 @@ html.np:not(.no-frame) body::after {
 }
 html.np:not(.no-frame) body::after { z-index: 6; } /* #main fades out there, strip included */
 
+/* the panels above the player bar end in round corners too, with the backdrop showing behind the outer two: fill those in
+   from the black strip around the bar, which starts right where the panels end */
+html:not(.no-frame, .full-look) div:has(> aside[data-testid="now-playing-bar"]) { position: relative; }
+html:not(.no-frame, .full-look) div:has(> aside[data-testid="now-playing-bar"])::before {
+    content: "";
+    position: absolute;
+    inset: auto var(--panel-gap, 8px) 100%;
+    height: var(--round);
+    --cut: transparent calc(var(--round) - .8px), #000 calc(var(--round) + .2px);
+    background:
+        radial-gradient(circle at 100% 0, var(--cut)) left / var(--round) 100% no-repeat,
+        radial-gradient(circle at 0 0, var(--cut)) right / var(--round) 100% no-repeat;
+    pointer-events: none;
+}
+
 /* narrower top bar */
 [role="search"] { max-width: 340px !important; }
 
