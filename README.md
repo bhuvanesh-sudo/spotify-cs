@@ -17,7 +17,7 @@ A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's
 - **Pinned cover**: click the small cover in the player bar to pin a large one above it; click the large cover to unpin
 - **Page transitions** when switching pages, and a soft fade as things scroll into view
 - **Hidden top bar**: slides down when you hover the top edge where its buttons are; bell, friend activity and Browse are hidden
-- **oneko** cat that scratches, dashes along the player bar and wanders all over the window, around the pinned cover; click it to send it to sleep on the bar, click again to wake it. In fullscreen it sleeps on its own cat tree
+- **oneko** cat that scratches, dashes along the player bar and wanders all over the window, around the pinned cover or the large one in fullscreen; click it to send it to sleep on the bar, click again to wake it. In fullscreen it sleeps on its own cat tree
 
 ### Fullscreen
 

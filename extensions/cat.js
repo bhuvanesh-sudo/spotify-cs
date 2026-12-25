@@ -1,6 +1,6 @@
 (() => {
-  // The cat. It scratches, dashes along the progress bar and wanders all over the window, around the pinned cover.
-  // In now-playing mode it always sleeps on the cover. Clicking it sends it back to the bar (or the cat tree,
+  // The cat. It scratches, dashes along the progress bar and wanders all over the window, around the pinned
+  // or fullscreen cover. In now-playing mode it always sleeps on the cover. Clicking it sends it back to the bar (or the cat tree,
   // cattree.js) to sleep, clicking again wakes it up. Uses every frame of oneko.gif: 8 x 4 frames of 32px.
   const POSES = {
     idle: [[3, 3]], alert: [[7, 3]], tired: [[3, 2]], sleep: [[2, 0], [2, 1]], itch: [[5, 0], [6, 0], [7, 0]],
@@ -116,11 +116,23 @@
     y = ty;
     place();
   };
-  // the pinned cover (accent.js) is in its way: where its feet can't be, as [left, top, right, bottom]. It fits on top
-  const inTheWay = () => {
+  // the cover on screen, as [left, top, width, height]: the large one in fullscreen (fullscreen.js) or the pinned one
+  // (accent.js), of which only one shows at a time
+  const cover = () => {
+    const on = c => root.classList.contains(c);
+    if (on("np")) return null;
+    const f = on("full-view") && !on("full-scrolled") && document.getElementById("full-cover"), art = f && f.querySelector(".art");
+    if (art) { // where it's going to be, as it slides aside for the lyrics
+      const [cx, cy, s] = ["--x", "--y", "--s"].map(v => parseFloat(f.style.getPropertyValue(v)));
+      return s ? [cx - s / 2, cy - (f.offsetHeight - art.offsetHeight + s) / 2, s, s] : null;
+    }
     const c = document.getElementById("cover-pop");
-    if (!c?.offsetWidth || !document.body.classList.contains("cover-pinned") || root.classList.contains("np")) return null;
-    return [c.offsetLeft - size / 2 - 2, c.offsetTop, c.offsetLeft + c.offsetWidth + size / 2 + 2, c.offsetTop + c.offsetHeight + size + 2];
+    return c?.offsetWidth && document.body.classList.contains("cover-pinned") ? [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight] : null;
+  };
+  // it's in the way: where the cat's feet can't be, as [left, top, right, bottom]. It fits on top
+  const inTheWay = () => {
+    const c = cover();
+    return c && [c[0] - size / 2 - 2, c[1], c[0] + c[2] + size / 2 + 2, c[1] + c[3] + size + 2];
   };
   const inside = (o, px, py) => !!o && px > o[0] && px < o[2] && py > o[1] && py < o[3];
   // whether the line from a to b crosses it; along its edge is fine
@@ -257,12 +269,14 @@
   };
   const interrupt = () => { scene++; cut(); };
   const startle = () => { el.hidden = true; placed = false; home = root.classList.contains("np") ? .85 : 1; interrupt(); };
-  // the cover opening or closing changes the way there
-  let pinned = document.body.classList.contains("cover-pinned");
-  new MutationObserver(() => {
-    const now = document.body.classList.contains("cover-pinned");
-    if (now !== pinned) { pinned = now; interrupt(); }
-  }).observe(document.body, { attributeFilter: ["class"] });
+  // the cover opening, closing or moving changes the way there
+  const where = () => String(cover()?.map(Math.round));
+  let known = where();
+  const moved = new MutationObserver(() => {
+    const now = where();
+    if (now !== known) { known = now; interrupt(); }
+  });
+  for (const e of [document.body, root]) moved.observe(e, { attributeFilter: ["class"] });
   addEventListener("cs:np", startle);
   addEventListener("cs:tree", () => { if (sleepy()) home = spot(); interrupt(); });
   const change = () => { if (sleepy()) home = spot(); interrupt(); };
