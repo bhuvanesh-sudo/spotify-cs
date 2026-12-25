@@ -14,7 +14,7 @@ const openPlayer = async (
   const p = await b.newPage({ viewport: size, deviceScaleFactor: scale });
   p.on("pageerror", pageError);
   await p.setContent(
-    `<!doctype html><html class="encore-dark-theme spotify__container--is-desktop ${cls}"><head><style>${spotifyCss("xpui-snapshot.css")}</style><style>${themeCss()}</style></head><body style="margin:0"><div id=main style="height:100vh"><div class="Root" style="--panel-gap:8px;height:100%"><div id=grid class="LiEjwLua6RNBCvlysAT2" style="box-sizing:border-box;height:100vh"><div class="Ho539Cb0LwVdYEIDfHCW" id=nav>nav</div><div id="Desktop_LeftSidebar_Id" class="yQCyOSVcMCen_NJKPHB6" style="--left-sidebar-width:200">LIBRARY</div><div id="main-view" class="R1kU6b2KxZc8FWfbYf3m">MAINVIEW</div><div id=slot style="display:contents"></div><div class="XvuTwlgQRqJ5NnVLN9ZH"><aside data-testid="now-playing-bar" style="height:72px;display:flex;align-items:center;justify-content:space-between;color:#fff"><div id=w style="width:300px"><img data-testid="cover-art-image" src="${A}" width=48 height=48><span id=ti><a data-testid="context-item-link">First song</a></span><div data-testid="now-playing-widget-v2-byline"><a dir=auto>Some Artist</a></div></div><div style="width:600px"><div id=btns style="text-align:center">PLAY PAUSE</div><div style="display:flex;gap:8px;align-items:center"><span id=t0>0:20</span><div data-testid="playback-progressbar" style="flex:1;height:12px"><div style="height:4px;margin-top:4px;background:#e8e4da"></div></div><span>-1:36</span></div></div><div id=r>VOL</div></aside></div></div></div></div></body></html>`,
+    `<!doctype html><html class="encore-dark-theme spotify__container--is-desktop ${cls}"><head><style>${spotifyCss("xpui-snapshot.css")}</style><style>${themeCss()}</style></head><body style="margin:0"><div id=main style="height:100vh"><div class="Root" style="--panel-gap:8px;height:100%"><div id=grid class="LiEjwLua6RNBCvlysAT2" style="box-sizing:border-box;height:100vh"><div class="Ho539Cb0LwVdYEIDfHCW" id=nav>nav</div><div id="Desktop_LeftSidebar_Id" class="yQCyOSVcMCen_NJKPHB6" style="--left-sidebar-width:200">LIBRARY</div><div id="main-view" class="R1kU6b2KxZc8FWfbYf3m">MAINVIEW</div><div class="XvuTwlgQRqJ5NnVLN9ZH"><aside data-testid="now-playing-bar" style="height:72px;display:flex;align-items:center;justify-content:space-between;color:#fff"><div id=w style="width:300px"><img data-testid="cover-art-image" src="${A}" width=48 height=48><span id=ti><a data-testid="context-item-link">First song</a></span><div data-testid="now-playing-widget-v2-byline"><a dir=auto>Some Artist</a></div></div><div style="width:600px"><div id=btns style="text-align:center">PLAY PAUSE</div><div style="display:flex;gap:8px;align-items:center"><span id=t0>0:20</span><div data-testid="playback-progressbar" style="flex:1;height:12px"><div style="height:4px;margin-top:4px;background:#e8e4da"></div></div><span>-1:36</span></div></div><div id=r>VOL</div></aside></div></div></div></div></body></html>`,
   );
   await p.evaluate(() => {
     const m = {};
@@ -43,6 +43,7 @@ const openPlayer = async (
       "Nearly done",
       "Last line",
     ];
+    window.slot = document.getElementById("grid"); // the view is added right beside the page
     window.S = { mode: "artwork", lyr: true, amb: false, full: true, ad: false, vid: false };
     window.render = () => {
       const s = S,
@@ -59,9 +60,12 @@ const openPlayer = async (
       }
       box.className =
         "WDGCR4wjBcw7jSoDr1ei hWhY_hHpdvPpf3Z7K9ju" + (s.amb ? " YtT1oBJ3pomfrOqSKbku" : "") + (s.full ? " K0fxnHXUmhClOuLEYs6w" : "");
-      const bg = "--cinema-mode-bg-color-from:#555;--cinema-mode-bg-color-to:#333;--background-base:#444";
+      // S.plain: Spotify hasn't worked out the cover's colours yet
+      const bg = s.plain ? "" : "--cinema-mode-bg-color-from:#555;--cinema-mode-bg-color-to:#333;--background-base:#444";
       const lyr =
-        '<div class="wYWhVPZoG93lR7ogMIug cSIWSgUMcF8HPK7APt9g" style="--lyrics-color-active:#fff;--lyrics-color-inactive:#000;--lyrics-color-background:#844"><div class="Ii0P5lvVrAzHgsutQTVz"></div><div class="u42Yq3ZaAiFZXbkvIpwy f4UI3r53JBIYeMkkW2Rd"><div class="z5jGVvMKwt3RUCcmlwby"><div>' +
+        '<div class="wYWhVPZoG93lR7ogMIug cSIWSgUMcF8HPK7APt9g" style="' +
+        (s.plain ? "" : "--lyrics-color-active:#fff;--lyrics-color-inactive:#000;--lyrics-color-background:#844") +
+        '"><div class="Ii0P5lvVrAzHgsutQTVz"></div><div class="u42Yq3ZaAiFZXbkvIpwy f4UI3r53JBIYeMkkW2Rd"><div class="z5jGVvMKwt3RUCcmlwby"><div>' +
         words
           .map(
             (w, i) =>

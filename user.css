@@ -488,7 +488,7 @@ html.full-idle [data-full-bar], html.full-idle [data-full] { cursor: none; }
 [data-full-back] { display: none; }
 html.full-look.bd-on [data-full-back] { display: block; position: absolute; inset: 0; z-index: -1; background: #0a0b0d center / cover no-repeat; transition: background-image .6s ease; pointer-events: none; }
 html.full-look.bd-on [data-full-scroll] { background: transparent !important; }
-html.full-look.bd-on [data-full-media] > div:first-child { background: none !important; }
+html.full-look.bd-on [data-full-media] > div:first-child { background: none !important; transition: none !important; }
 html.full-look.bd-on [data-full-cards] { --background-base: transparent; }
 /* the cards wait below until scrolled to, instead of peeking out behind the bar */
 html.full-look:not(.full-scrolled) [data-full-cards] { opacity: 0 !important; }

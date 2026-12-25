@@ -53,7 +53,15 @@
     tag(bar, "data-full-bar");
     for (const e of box.parentElement.children) if (e !== box && getComputedStyle(e).gridColumnStart === "right-sidebar") tag(e, "data-full-side");
     tag(box.querySelector(".over-cinema-scroll")?.previousElementSibling, "data-full-scroll");
+    // Spotify's gradient is an empty layer behind everything else. For a second or two after opening it's plain grey, until
+    // the cover's colours are worked out, so those can't be what it's recognised by
+    for (const e of box.querySelectorAll("[data-full-scroll] div:empty:first-child")) {
+      if (e.parentElement.hasAttribute("data-full-media")) continue;
+      const s = getComputedStyle(e);
+      if (s.position === "absolute" && s.zIndex === "-1") tag(e.parentElement, "data-full-media");
+    }
     for (const m of box.querySelectorAll('[style*="--cinema-mode-bg-color"]')) tag(m, "data-full-media");
+    for (const l of box.querySelectorAll('[data-full-media] > div:not([data-full-lyrics])')) if (l.querySelector('[data-testid="lyrics-line"]')) tag(l, "data-full-lyrics");
     for (const l of box.querySelectorAll('[style*="--lyrics-color-background"]')) { tag(l, "data-full-lyrics"); tag(l.parentElement, "data-full-media"); }
     if (back.parentElement !== box) box.append(back);
     // what follows the picture further up the tree are the cards about the artist
@@ -145,7 +153,7 @@
       view.style.removeProperty("--scroll");
       if (box) {
         sizes.observe(box);
-        parts.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "aria-checked"] });
+        parts.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "aria-checked", "style"] });
       }
     }
     const use = box && !root.classList.contains("no-full");
@@ -176,12 +184,25 @@
   };
   const sizes = new ResizeObserver(() => { if (box?.isConnected && root.classList.contains("full-look")) place(); });
   const parts = new MutationObserver(list => {
+    // of the styles only one matters: the colours a layer gets once Spotify has them, by which it's recognised. In
+    // time for the frame that would show them. The rest changes on every frame of an animation
+    const late = m => /--(cinema-mode-bg|lyrics)-color/.test(m.target.getAttribute("style") || "") && !m.target.matches("[data-full-media], [data-full-lyrics]");
     // lyrics move on line by line, which changes nothing here
-    if (list.some(m => !m.target.closest?.("[data-full-lyrics], [data-full-back]"))) update();
+    if (list.some(m => m.attributeName === "style" ? late(m) : !m.target.closest?.("[data-full-lyrics], [data-full-back]"))) update();
   });
   // Spotify adds the view between setting "during" and drawing the next frame, so this is in time for its opening
   // animation (attribute names are stored in lower case)
   new MutationObserver(update).observe(root, { attributeFilter: ["data-transition", "data-cinema-npv-duringenter", "data-cinema-npv-postenter", "data-cinema-library-npv-duringenter"] });
+  // without that animation, for example when the window changes size at the same time: the view is added next to the page
+  const arrivals = new MutationObserver(update);
+  let grid = null;
+  const watch = () => {
+    const g = document.getElementById("main-view")?.parentElement;
+    if (!g || g === grid) return;
+    arrivals.disconnect();
+    arrivals.observe(grid = g, { childList: true });
+  };
+  watch();
   addEventListener("cs:settings", update);
   addEventListener("cs:backdrop", () => { if (box) paint(); });
   addEventListener("click", e => { if (e.isTrusted && e.target.closest?.('[role="radiogroup"] [role="radio"]') && box?.contains(e.target)) seen(); }, true);
@@ -191,5 +212,5 @@
     view.style.setProperty("--scroll", -e.target.scrollTop + "px");
     flag("full-scrolled", e.target.scrollTop > 40);
   }, { capture: true, passive: true });
-  setInterval(() => { if (!document.hidden) update(); }, 500);
+  setInterval(() => { if (!document.hidden) { watch(); update(); } }, 500);
 })();
