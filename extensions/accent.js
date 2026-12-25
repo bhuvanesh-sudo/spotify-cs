@@ -180,11 +180,13 @@
     box.querySelectorAll('a[href*="/track/"], a[href*="/artist/"], a[href*="/album/"]').forEach(fade);
   }, true);
 
+  // the small cover in the player bar, up to the part that also holds the title: user.css hides it while the big one is
+  // pinned. Text that can't be seen doesn't count as text here, so not while the bar is invisible (now-playing mode)
   const tagSlot = () => {
-    const img = document.querySelector(WIDGET);
-    if (!img || img.closest("[data-cover-slot]")) return;
+    const img = document.querySelector(WIDGET), bar = img?.closest("aside");
+    if (!img || img.closest("[data-cover-slot]") || !img.checkVisibility({ visibilityProperty: true })) return;
     let el = img;
-    while (el.parentElement && !el.parentElement.innerText.trim()) el = el.parentElement;
+    while (el.parentElement !== bar && !el.parentElement.innerText.trim()) el = el.parentElement;
     el.setAttribute("data-cover-slot", "");
   };
 
