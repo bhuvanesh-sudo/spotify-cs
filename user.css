@@ -507,6 +507,10 @@ html.full-look [data-full-lyrics] > div:first-child { background: none !importan
 /* the lyrics' Sync button, which Spotify puts at the bottom: above the controls, centred under the lyrics */
 html.full-look.bd-on .over-cinema-scroll > div { bottom: calc(var(--now-playing-bar-height, 72px) + 40px) !important; }
 html.full-lyrics .over-cinema-scroll > div { left: 72% !important; }
+/* it shows while the current line is out of sight, which a new song's first line is until Spotify has scrolled to it.
+   Only show it when that lasts. (Hidden, it's display: none, so this starts again each time) */
+.over-cinema-scroll > div > * { animation: sync-in .25s ease-out 1.5s backwards; }
+@keyframes sync-in { from { opacity: 0; visibility: hidden; } }
 /* fade out before the header and the controls */
 html.full-look.bd-on [data-full-scroll]:has([data-full-lyrics]) { mask-image: linear-gradient(transparent 56px, #000 150px, #000 calc(100% - 220px), transparent calc(100% - 100px)); }
 html.full-look [data-testid="lyrics-line"] { transition: color .3s ease, opacity .3s ease !important; }
