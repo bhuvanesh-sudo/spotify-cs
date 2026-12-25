@@ -1,10 +1,19 @@
 (() => {
-  // Shortcuts: Alt+H home, Alt+K search, Alt+P profile, Alt+, Spotify's settings.
+  // Shortcuts: Alt+H home, Alt+K search, Alt+P profile, Alt+, Spotify's settings, Alt+F fullscreen.
   // They press Spotify's own buttons, so they do exactly what clicking those does, hidden top bar or not.
   const root = document.documentElement;
   const find = id => document.querySelector(`[data-testid="${id}"]`);
 
   const home = () => find("home-button")?.click();
+
+  // in and out. While the expanded view is idle topbar.js claims the page is fullscreen already: drop that first, or
+  // this would only try to leave it
+  const fullscreen = () => {
+    const button = find("fullscreen-mode-button");
+    if (!button) return;
+    delete document.fullscreenElement;
+    button.click();
+  };
 
   // topbar.js brings the bar down when the box gets the cursor
   const search = () => {
@@ -45,6 +54,7 @@
   };
 
   const KEYS = {
+    KeyF: fullscreen,
     KeyH: home,
     KeyK: search,
     KeyP: () => viaMenu(/^\/(user|id)\//), // newer accounts have /id/...

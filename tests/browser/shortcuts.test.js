@@ -144,6 +144,37 @@ const { themeCss, extension, launch, check, pageError, finish } = require("./set
     await p.keyboard.press("Escape");
     await p.close();
   }
+  // fullscreen, with a button that works like Spotify's: it goes by what the page says it is at that moment
+  {
+    const p = await b.newPage({ viewport: { width: 800, height: 500 } });
+    p.on("pageerror", pageError);
+    await p.setContent('<!doctype html><html><body><button data-testid="fullscreen-mode-button">f</button></body></html>');
+    await p.evaluate(() => {
+      document.querySelector("button").onclick = () =>
+        document.fullscreenElement ? document.exitFullscreen() : document.body.requestFullscreen();
+    });
+    await p.addScriptTag({ content: extension("shortcuts") });
+    const full = () => p.evaluate(() => document.fullscreenElement === document.body);
+    const press = async () => {
+      await p.keyboard.press("Alt+f");
+      await p.waitForTimeout(500);
+    };
+    await press();
+    check("Alt+F: fullscreen", await full());
+    await press();
+    check("and back", !(await full()));
+    await p.evaluate(() =>
+      Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => document.documentElement }),
+    );
+    await press();
+    check("also from the idle expanded view", await full());
+    await press();
+    check("and back from there", !(await full()));
+    await p.evaluate(() => document.querySelector("button").remove());
+    await press();
+    check("no button: nothing happens", !(await full()));
+    await p.close();
+  }
   await b.close();
   finish();
 })();

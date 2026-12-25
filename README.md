@@ -35,6 +35,7 @@ Press `Alt+S` in Spotify to switch parts of the look on or off and bring back an
 |---|---|
 | `Alt+H` | Home |
 | `Alt+K` | Search |
+| `Alt+F` | Fullscreen, and back |
 | `Alt+P` | Your profile |
 | `Alt+,` | Spotify's settings |
 | `Alt+S` | Theme settings |
@@ -67,7 +68,7 @@ spotify-cs/
     ├── panels.js      # clean switch between queue and now playing
     ├── reveal.js      # fades things in as they scroll into view
     ├── settings.js    # settings panel
-    ├── shortcuts.js   # keys for home, search, profile and settings
+    ├── shortcuts.js   # keys for home, search, fullscreen, profile and settings
     └── topbar.js      # hidden top bar and window buttons
 ```
 
