@@ -122,6 +122,11 @@ html:not(.show-scrollbar) ::-webkit-scrollbar-thumb:hover { background-color: rg
 body.cover-pinned #cover-pop { opacity: 1; transform: none; pointer-events: auto; cursor: pointer; }
 body.cover-pinned [data-cover-slot] { display: none !important; }
 
+/* songs without a cover, like some local files: a note */
+#cover-pop.none, #now-playing .art.none, #full-cover .art.none {
+    background: #1d1e22 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2370737a'%3E%3Cpath d='M9 4.5v10.2a3.3 3.3 0 1 0 2 3V8.2l7-1.7v6.2a3.3 3.3 0 1 0 2 3V2z'/%3E%3C/svg%3E") center / 30% no-repeat;
+}
+
 /* accent on Spotify's green "bright accent" buttons (play buttons, device bar) */
 .encore-bright-accent-set {
     --background-base: var(--accent) !important;

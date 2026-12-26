@@ -62,7 +62,7 @@
       const d = devicePixelRatio || 1, unit = Math.max(1, Math.round(d)) / d, w = W * unit;
       const end = line.left - 52; // the elapsed time is in between
       // long titles are cut off at the edge of their column
-      const song = [...bar.querySelectorAll("a, button, img")].filter(e => e.getBoundingClientRect().left < end && !e.closest("[data-cover-slot]"));
+      const song = [...bar.querySelectorAll('a, button, img, [data-testid="now-playing-widget-v2"] [dir="auto"]')].filter(e => e.getBoundingClientRect().left < end && !e.closest("[data-cover-slot]"));
       const edge = Math.max(0, ...song.map(e => {
         let col = e;
         while (col.parentElement !== bar && !col.parentElement.querySelector('[data-testid="playback-progressbar"]')) col = col.parentElement;

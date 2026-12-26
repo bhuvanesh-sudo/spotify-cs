@@ -40,10 +40,9 @@
       artist.textContent = s.artist;
       if (root.classList.contains("full-view")) for (const e of [title, artist]) e.animate([{ opacity: 0 }, {}], { duration: 600, easing: "ease" });
     }
-    if (s.cover) gone = 0;
-    else if (cover) { // between two songs there's none for a moment. Some songs have none, like local files
+    if (s.cover) { gone = 0; art.classList.remove("none"); } else { // none for a moment between two songs. Some local files have none at all
       gone ||= performance.now();
-      if (performance.now() - gone > 2500) { cover = ""; art.replaceChildren(); }
+      if (performance.now() - gone > 2500 && !art.classList.contains("none")) { cover = ""; art.replaceChildren(); art.classList.add("none"); }
     }
     if (!s.cover || s.cover === cover) return;
     const src = cover = s.cover, im = new Image();

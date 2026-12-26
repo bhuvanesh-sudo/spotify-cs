@@ -38,10 +38,9 @@
       artist.textContent = s.artist;
       if (on) for (const e of [title, artist]) e.animate([{ opacity: 0 }, {}], { duration: 600, easing: "ease" });
     }
-    if (s.cover) gone = 0;
-    else if (cover) { // between two songs there's none for a moment. Some songs have none, like local files
+    if (s.cover) { gone = 0; art.classList.remove("none"); } else { // none for a moment between two songs. Some local files have none at all
       gone ||= performance.now();
-      if (performance.now() - gone > 2500) { cover = ""; art.replaceChildren(); }
+      if (performance.now() - gone > 2500 && !art.classList.contains("none")) { cover = ""; art.replaceChildren(); art.classList.add("none"); }
     }
     if (s.cover && s.cover !== cover) {
       cover = s.cover;
@@ -60,11 +59,12 @@
   };
 
   document.addEventListener("visibilitychange", () => { if (!document.hidden) lastInput = performance.now(); }); // back from minimised
+  const first = () => { gone = -Infinity; return draw(); }; // starting on a song without a cover: the note right away
   let on = false, lastInput = performance.now(), mx = 0, my = 0;
   const change = v => { on = v; root.classList.toggle("np", v); dispatchEvent(new Event("cs:np")); };
   const start = () => {
     const full = document.fullscreenElement; // topbar.js sometimes claims <html> is, which doesn't count
-    if (on || (full && full !== root) || document.querySelector("#theme-settings:not([hidden])") || !draw()) return void console.log("[nowplaying] can't start: panel open, fullscreen, or no song found");
+    if (on || (full && full !== root) || document.querySelector("#theme-settings:not([hidden])") || !first()) return void console.log("[nowplaying] can't start: panel open, fullscreen, or no song found");
     change(true);
   };
 

@@ -9,7 +9,6 @@
   let ctx = board();
   const log = (...a) => console.log("[accent]", ...a);
   const WIDGET = 'aside[data-testid="now-playing-bar"] img[data-testid="cover-art-image"]';
-  const ANY = 'img[data-testid="cover-art-image"]';
   const BOXES = 'aside';
   let last = "";
 
@@ -120,16 +119,32 @@
     try { extract(bmp, src); } finally { bmp.close(); }
   };
 
-  // last resort for covers that may only be shown: enough for the backdrop
+  // last resort for covers that may only be shown: enough for the backdrop. The next ones from the same place, like those
+  // of other local files, come here right away
+  const place = src => { try { const u = new URL(src, location.href); return u.protocol + u.host; } catch { return ""; } };
+  const unreadable = new Set();
   const viaShown = src => {
     const im = new Image();
-    im.onload = () => extract(im, src);
-    im.onerror = () => { if (src === wanted) apply(...FALLBACK); };
+    im.onload = () => { unreadable.add(place(src)); extract(im, src); };
+    im.onerror = () => {
+      if (src !== wanted) return;
+      plain();
+      setTimeout(() => { if (src === wanted && src === last) last = ""; }, 10000); // then it's tried again
+    };
     im.src = src;
+  };
+  // a song without a cover: no colours from another one
+  const plain = () => {
+    wanted = lastBd = "";
+    bdTok++;
+    apply(...FALLBACK);
+    for (const l of layers) l.classList.remove("on", "under");
+    dispatchEvent(new Event("cs:backdrop"));
   };
 
   const load = src => {
     wanted = src;
+    if (unreadable.has(place(src))) return viaShown(src);
     const im = new Image();
     im.crossOrigin = "anonymous";
     im.onload = () => extract(im, src);
@@ -150,12 +165,15 @@
     popSrc = u;
     const id = ++popTok;
     const im = new Image();
-    im.onerror = () => { if (im.src !== src) { im.onerror = null; im.src = src; } };
+    im.onerror = () => {
+      if (u !== src && !im.retried) { im.retried = true; im.src = src; } else if (id === popTok) empty();
+    };
     im.onload = () => {
       if (id !== popTok) return;
       (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => {
         if (id !== popTok) return;
         const first = !pop.children.length;
+        pop.classList.remove("none");
         pop.appendChild(im);
         if (first) im.style.transition = "none";
         void im.offsetWidth;
@@ -167,6 +185,7 @@
     };
     im.src = u;
   };
+  const empty = () => { popTok++; popSrc = ""; pop.replaceChildren(); pop.classList.add("none"); }; // a note (user.css)
   const setPin = on => {
     document.body.classList.toggle("cover-pinned", on);
     try { localStorage.setItem("coverPinned", on ? "1" : ""); } catch {}
@@ -200,7 +219,8 @@
     if (!inBar) fade(t);
     if (performance.now() - lastText < 400) return;
     lastText = performance.now();
-    box.querySelectorAll('a[href*="/track/"], a[href*="/artist/"], a[href*="/album/"]').forEach(fade);
+    const names = box.querySelectorAll('a[href*="/track/"], a[href*="/artist/"], a[href*="/album/"]');
+    (names.length || !inBar ? names : box.querySelectorAll('[data-testid="now-playing-widget-v2"] [dir="auto"]')).forEach(fade); // no links with local files
   }, true);
 
   // the small cover in the player bar, up to the part that also holds the title: user.css hides it while the big one is
@@ -217,10 +237,18 @@
     if (el !== bar) el.setAttribute("data-cover-slot", "");
   };
 
+  // Only the player bar's: the library and other lists are full of covers too. Between two songs there's none for a
+  // moment; when that lasts, the song has none, like some local files
+  let bare = 0;
   setInterval(() => {
     tagSlot();
-    const src = (document.querySelector(WIDGET) || document.querySelector(ANY))?.src
-      || navigator.mediaSession?.metadata?.artwork?.slice(-1)[0]?.src;
+    const src = document.querySelector(WIDGET)?.src;
+    if (src) bare = 0;
+    else if (document.querySelector('aside [data-testid="now-playing-widget-v2"] [dir="auto"]') && ++bare === 6) {
+      last = "";
+      plain();
+      empty();
+    }
     if (!src || src === last) return;
     last = src;
     log("cover", src);
@@ -230,7 +258,7 @@
 
   addEventListener("cs:settings", e => {
     const changed = id => e.detail.includes(id);
-    if ((changed("fixed") || changed("accent")) && (last || html.dataset.accent)) paint();
+    if ((changed("fixed") || changed("accent")) && (last || bare || html.dataset.accent)) paint();
     if (!last) return; // nothing playing yet: the first cover picks up the rest by itself
     if (changed("dim")) load(last); // redraws the backdrop
     else if (changed("backdrop")) {
@@ -282,7 +310,7 @@
     if (on) {
       const v = `url(${JSON.stringify(hi(im.currentSrc || im.src))})`;
       if (html.style.getPropertyValue("--npv-cover") !== v) html.style.setProperty("--npv-cover", v);
-    }
+    } else if (without > 4) html.style.removeProperty("--npv-cover"); // not to be seen again under the next one
     if (slot && slot.hasAttribute("data-lent") !== on) slot.toggleAttribute("data-lent", on);
   };
   setInterval(() => { if (!document.hidden) lend(); }, 400);
