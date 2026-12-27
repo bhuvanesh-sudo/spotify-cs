@@ -19,6 +19,7 @@
     { id: "transitions", name: "Page transitions", desc: "Fade between pages, and as things scroll into view.", def: true, cls: "no-transitions", when: false },
     { id: "cat", name: "Cat", desc: "Lives on the progress bar.", def: true, cls: "no-cat", when: false },
     { id: "catRuns", name: "Cat runs around", desc: "Off, it sleeps on the progress bar. You can also click the cat.", def: true, cls: "cat-naps", when: false, needs: "cat" },
+    { id: "catHops", name: "Cat movement", desc: "Big hops are the classic look.", def: "medium", type: "select", options: { big: "Big hops", medium: "Small hops", tiny: "Smooth" }, needs: "cat" },
     { id: "catAway", name: "Cat naps while you're away", desc: "It sleeps when another window has been in use for a few seconds. Saves power.", def: true, cls: "cat-always", when: false, needs: "cat" },
     { id: "catTree", name: "Cat tree", desc: "Somewhere to sleep in fullscreen and the expanded now-playing view.", def: true, cls: "no-cat-tree", when: false, needs: "cat" },
     ["Fullscreen"],
@@ -62,6 +63,7 @@
   const apply = ids => {
     for (const s of ITEMS) if (s.cls) root.classList.toggle(s.cls, get(s.id) === s.when);
     root.dataset.dim = get("dim") / 100;
+    root.dataset.catHops = get("catHops");
     if (get("fixed")) root.dataset.accent = get("accent"); else delete root.dataset.accent;
     if (get("idle")) root.dataset.idle = get("idleAfter"); else delete root.dataset.idle;
     dispatchEvent(new CustomEvent("cs:settings", { detail: ids }));

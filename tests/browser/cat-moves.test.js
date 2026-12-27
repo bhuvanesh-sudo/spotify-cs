@@ -1,4 +1,4 @@
-// How the cat gets around: everywhere, in hops like the original oneko, around the pinned cover, and scratching only
+// How the cat gets around: everywhere, in hops, around the pinned cover, and scratching only
 // at real edges.
 const { themeCss, extension, launch, check, pageError, finish } = require("./setup");
 
@@ -128,34 +128,39 @@ const WIDTH = 1536,
     await p.close();
   }
 
-  // real time: hops of 14 pixels, 60ms apart, standing still in between
+  // real time: the size and pace of its hops, by setting
   const p = await open(false, false);
-  const hops = await p.evaluate(async () => {
-    const e = document.getElementById("cat"),
-      out = [],
-      end = performance.now() + 25000;
-    let was = null,
-      since = 0;
-    while (performance.now() < end && out.length < 60) {
-      await new Promise(requestAnimationFrame);
-      const r = e.getBoundingClientRect(),
-        now = performance.now();
-      if (was && (r.left !== was[0] || r.top !== was[1])) {
-        out.push([Math.hypot(r.left - was[0], r.top - was[1]), now - since]);
-        since = now;
+  for (const [hops, size, pace] of [
+    ["", 8, 33],
+    ["big", 14.4, 60],
+    ["tiny", 3.9, 16.7],
+  ]) {
+    const [n, far, ms] = await p.evaluate(async (hops) => {
+      document.documentElement.dataset.catHops = hops;
+      const e = document.getElementById("cat"),
+        out = [],
+        end = performance.now() + 40000;
+      let was = null,
+        since = 0;
+      while (performance.now() < end && out.length < 60) {
+        await new Promise(requestAnimationFrame);
+        const r = e.getBoundingClientRect(),
+          now = performance.now();
+        if (was && (r.left !== was[0] || r.top !== was[1])) {
+          if (now - since < 150) out.push([Math.hypot(r.left - was[0], r.top - was[1]), now - since]);
+          since = now;
+        }
+        was = [r.left, r.top];
       }
-      was = [r.left, r.top];
-    }
-    return { out, animated: e.getAnimations().length };
-  });
-  const run = hops.out.filter((h) => h[1] < 150),
-    mid = (i) => run.map((h) => h[i]).sort((a, b) => a - b)[run.length >> 1];
-  check("moves in hops of 14 pixels, about 16 a second", run.length > 20 && Math.abs(mid(0) - 14) < 1.5 && mid(1) > 50 && mid(1) < 90, [
-    run.length,
-    mid(0),
-    mid(1),
-  ]);
-  check("without gliding in between", !hops.animated);
+      const mean = (i) => out.reduce((a, h) => a + h[i], 0) / out.length;
+      return [out.length, mean(0), mean(1)];
+    }, hops);
+    check(
+      `${hops || "normal"} hops: ${size} pixels every ${pace}ms`,
+      n === 60 && Math.abs(far - size) < size * 0.2 && Math.abs(ms - pace) < pace * 0.2,
+      [n, far, ms],
+    );
+  }
   await b.close();
   finish();
 })();

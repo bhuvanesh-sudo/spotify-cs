@@ -90,19 +90,24 @@
     }
   };
 
-  // in hops, like the original oneko, and not gliding: that looks wrong for pixel art, and draws far more often
-  const STEP = 14, TICK = 60; // page pixels per hop, ms per hop
+  // In hops: big ones like the original oneko, tiny ones that look like gliding, or in between (a setting). It's as fast
+  // either way, and each picture of its legs stays for as long
+  const HOPS = { big: 60, medium: 33, tiny: 16 }, SPEED = .24, LEGS = 120; // ms per hop, page pixels per ms, ms per picture
   const leg = async (tx, ty) => {
-    for (let i = 0; ; i++) {
+    let next = performance.now();
+    for (let ran = 0; ;) {
+      const tick = HOPS[root.dataset.catHops] || HOPS.medium, STEP = tick * SPEED;
       const dx = tx - x, dy = ty - y, far = Math.hypot(dx, dy);
       if (far < 1) break;
       const way = (dy / far < -.4 ? "N" : dy / far > .4 ? "S" : "") + (dx / far < -.4 ? "W" : dx / far > .4 ? "E" : "");
       const go = Math.min(1, STEP / far);
       x += dx * go;
       y += dy * go;
-      look(way, i >> 1);
+      look(way, Math.floor(ran / LEGS));
+      ran += tick;
       place();
-      await wait(TICK);
+      next = Math.max(next + tick, performance.now()); // timers run late: without this the hops would be uneven
+      await wait(next - performance.now());
     }
     x = tx;
     y = ty;
