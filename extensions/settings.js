@@ -11,6 +11,7 @@
     { id: "panels", name: "Backdrop behind queue panel", desc: "Let it show through the panel on the right.", def: false, cls: "bd-panels", when: true, needs: "backdrop" },
     { id: "fixed", name: "Fixed accent colour", desc: "Use one colour instead of taking it from the cover.", def: false },
     { id: "accent", name: "Accent colour", desc: "Click the swatch to choose.", def: "#1ed760", type: "color", needs: "fixed" },
+    { id: "font", name: "Figtree font", desc: "Off, it's Spotify's own.", def: true, cls: "spotify-font", when: false },
     { id: "frame", name: "Black window border", desc: "A thin black edge around the window.", def: true, cls: "no-frame", when: false },
     { id: "pictures", name: "Picture headers", desc: "Pictures at the top of artists, On Repeat and mixes.", def: true, cls: "no-pictures", when: false },
     { id: "folders", name: "Folder covers", desc: "Your own pictures on playlist folders.", def: true, cls: "no-folder-covers", when: false },

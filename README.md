@@ -8,6 +8,7 @@ A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's
 
 - **Dark theme** with flat, bordered panels and rounded cards
 - **Dynamic accent colour** pulled from the current track's cover art, with a smooth transition between songs
+- **Figtree** as the font throughout; Spotify's own is a switch away in the settings panel
 - **Blurred cover backdrop** behind the main view and the gaps between panels (toggle with `Alt+B`); page header tints are removed so the backdrop shows through
 - **Settings panel** (`Alt+S`): switch parts of the look on or off, and bring back anything the theme hides, without patching again
 - **Now-playing mode**: after a minute without input (off by default, switch it on with `Alt+S`), Spotify fades away and leaves the cover, the title and the cat asleep on top; `Alt+N` starts it right away, any input ends it
@@ -49,8 +50,7 @@ spotify-cs/
 ├── patch.py        # applies / restores the theme
 ├── color.ini       # base colour palette
 ├── user.css        # styling
-├── assets/
-│   └── oneko.gif
+├── assets/         # the cat, and the Figtree font with its licence
 ├── folders/        # covers for playlist folders, e.g. Chill.jpg for "Chill"
 ├── tests/          # for patch.py, and browser/ for the theme's features
 ├── docs/
@@ -137,7 +137,7 @@ They run on stand-in pages styled with the CSS of the Spotify on your computer, 
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). `assets/oneko.gif` is not mine and isn't covered by it.
+The code is under the [MIT licence](LICENSE). `assets/oneko.gif` is not mine and isn't covered by it. The font, [Figtree](https://github.com/erikdkennedy/figtree), is under the SIL Open Font License (`assets/figtree-LICENSE.txt`).
 
 ## Disclaimer
 
