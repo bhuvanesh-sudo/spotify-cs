@@ -15,15 +15,20 @@ const page = `<!doctype html><html><style>${themeCss()}</style><body style="marg
   await p.setContent(page);
   await p.evaluate(() => {
     window.legs = [];
-    const { animate } = Element.prototype;
     const at = (t) => {
       const m = new DOMMatrix(t);
       return [m.e, m.f];
     };
-    Element.prototype.animate = function (frames, how) {
-      if (this.id === "cat") legs.push({ from: at(frames[0].transform), to: at(frames[1].transform), size: parseFloat(this.style.width) });
-      return animate.call(this, frames, how);
-    };
+    // every hop; further is appearing somewhere else
+    let was = null;
+    new MutationObserver(() => {
+      const e = document.getElementById("cat");
+      if (!e?.style.transform) return;
+      const now = at(e.style.transform);
+      const far = was ? Math.hypot(now[0] - was[0], now[1] - was[1]) : 0;
+      if (far > 0.5 && far < 17) legs.push({ from: was, to: now, size: parseFloat(e.style.width) });
+      was = now;
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["style"], childList: true });
     // as fullscreen.js places it: in the middle, or aside for the lyrics
     window.show = (x, y, s, ...classes) => {
       const c = document.getElementById("full-cover");
@@ -65,7 +70,7 @@ const page = `<!doctype html><html><style>${themeCss()}</style><body style="marg
     await run(3);
     const n = await p.evaluate(() => legs.length),
       hits = await overlaps(await cover());
-    check(`cover ${name}: goes around it`, n > 20 && hits === 0, { ways: n, hits });
+    check(`cover ${name}: goes around it`, n > 200 && hits === 0, { hops: n, hits });
   }
   // scrolled down to the cards the cover is gone, and so is the detour
   const at = await cover();

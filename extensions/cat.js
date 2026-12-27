@@ -90,27 +90,19 @@
     }
   };
 
-  // The browser moves it by itself between two points, so it stays smooth while Spotify is busy. In steps of one
-  // screen pixel, to keep the drawing sharp; only the legs are changed from here
-  let speed = 250; // page pixels per second
+  // in hops, like the original oneko, and not gliding: that looks wrong for pixel art, and draws far more often
+  const STEP = 14, TICK = 60; // page pixels per hop, ms per hop
   const leg = async (tx, ty) => {
-    const fx = x, fy = y, dx = tx - x, dy = ty - y, far = Math.hypot(dx, dy);
-    if (far >= 1) {
+    for (let i = 0; ; i++) {
+      const dx = tx - x, dy = ty - y, far = Math.hypot(dx, dy);
+      if (far < 1) break;
       const way = (dy / far < -.4 ? "N" : dy / far > .4 ? "S" : "") + (dx / far < -.4 ? "W" : dx / far > .4 ? "E" : "");
-      const start = performance.now(), ms = far / speed * 1000, done = () => Math.min(1, (performance.now() - start) / ms);
-      const steps = Math.max(1, Math.round(Math.max(Math.abs(dx), Math.abs(dy)) * d));
-      const run = el.animate([{ transform: at(fx, fy) }, { transform: at(tx, ty) }], { duration: ms, easing: `steps(${steps})`, fill: "forwards" });
-      try {
-        for (let i = 0; done() < 1; i++) {
-          look(way, i);
-          await wait(Math.min(110, Math.max(1, start + ms - performance.now())));
-        }
-      } finally { // also when startled halfway
-        x = fx + dx * done();
-        y = fy + dy * done();
-        place();
-        run.cancel();
-      }
+      const go = Math.min(1, STEP / far);
+      x += dx * go;
+      y += dy * go;
+      look(way, i >> 1);
+      place();
+      await wait(TICK);
     }
     x = tx;
     y = ty;
@@ -199,13 +191,11 @@
       if (!l) return;
       const from = home;
       for (let i = 0; i < 20 && Math.abs(home - from) < .25; i++) home = spot(); // somewhere else, not just a step
-      speed = rnd(230, 310);
       await runTo(l.left + (l.right - l.left) * home, l.y);
       if (n > 1) await act("idle", rnd(400, 1000), 300);
     }
   };
   const roam = async () => {
-    speed = rnd(230, 310);
     const L = size / 2 + 2, R = innerWidth - L, T = size + 2, B = innerHeight - 3, o = inTheWay();
     const somewhere = () => {
       let p;
