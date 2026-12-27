@@ -24,7 +24,7 @@
     { id: "full", name: "Fullscreen look", desc: "Blurred cover, large artwork and lyrics side by side. Off, it's Spotify's own.", def: true, cls: "no-full", when: false },
     { id: "hold", name: "Keep the controls hidden", desc: "Only moving the mouse brings them up, not a new song or a shortcut.", def: true, cls: "no-hold", when: false },
     ["Now-playing mode"],
-    { id: "idle", name: "Start by itself", desc: "Show only the cover and title when you're away and music is playing. Press `Alt` `N` to start it any time.", def: false },
+    { id: "idle", name: "Start by itself", desc: "Show only the cover and title when you're away and music is playing, but not while lyrics are open. Press `Alt` `N` to start it any time.", def: false },
     { id: "idleAfter", name: "Start after", desc: "How long without touching Spotify.", def: 1, type: "select", options: { 1: "1 minute", 2: "2 minutes", 5: "5 minutes", 10: "10 minutes" }, needs: "idle" },
     ["Hidden by the theme"],
     { id: "topbar", name: "Top bar", desc: "Keep it visible instead of sliding down when you hover.", def: false, cls: "show-topbar", when: true },

@@ -88,6 +88,12 @@
 
   // playing means the elapsed time keeps changing: works in every language, unlike the button's label
   let time = "", ticked = -1e9;
+  // reading along counts as being here: in the expanded view (from fullscreen.js) or on the lyrics page, not the small preview
+  const reading = () => [...(document.querySelector("[data-full]") || document).querySelectorAll('[data-testid="lyrics-line"]')].some(e => {
+    if (e.closest('[data-testid="lyrics-npv-section"]') || !e.checkVisibility({ visibilityProperty: true })) return false;
+    const r = e.getBoundingClientRect();
+    return r.height && r.bottom > 0 && r.top < innerHeight;
+  });
   setInterval(() => {
     if (document.hidden) return;
     if (on) return void draw();
@@ -95,6 +101,8 @@
     if (!wait) return;
     const now = performance.now(), t = document.querySelector(BAR + ' [data-testid="playback-position"]')?.textContent || "";
     if (t !== time) { time = t; ticked = now; }
+    // looked at a little early, as the lyrics are gone for a moment between two songs
+    if (now - lastInput >= wait * 60000 - 5000 && reading()) return void (lastInput = now);
     if (now - lastInput >= wait * 60000 && now - ticked < 3000) start();
   }, 1000);
 })();
