@@ -23,6 +23,13 @@ const svg = (c) => [
   p.on("pageerror", pageError);
   const U = site.url;
 
+  // from before some of the switches were removed
+  await p.addInitScript(
+    () =>
+      localStorage.seeded ||
+      (localStorage.seeded = localStorage.themeSettings =
+        '{"panels":false,"frame":false,"pictures":false,"font":false,"transitions":false}'),
+  );
   await p.goto(U);
   await p.waitForTimeout(2200);
   const S = () =>
@@ -79,7 +86,7 @@ const svg = (c) => [
       D.navHide &&
       D.bd === 1 &&
       D.lib === "rgb(10, 11, 13)" &&
-      D.ls === "",
+      !!D.ls,
     D,
   );
   const hidden = () => p.evaluate(() => document.getElementById("theme-settings").hidden);
@@ -118,9 +125,7 @@ const svg = (c) => [
   }
   await flip("Header colours");
   await one("Header colours", (s, o) => o || (s.head === "rgb(122, 0, 0)") === o);
-  await one("Picture headers", (s, o) => s.picOn === !o && !s.tint);
   await one("Scrollbar", (s, o) => (s.sb !== "rgba(0, 0, 0, 0)") === o);
-  await one("Black window border", (s, o) => (s.frame === "none") === o);
   await p.keyboard.press("Escape");
   await p.keyboard.press("Alt+s");
   await one("Row edge shadows", (s, o) => s.edge.includes("linear-gradient") && s.edge.includes("rgb(18, 18, 18)") === o);
@@ -135,17 +140,18 @@ const svg = (c) => [
     /^Top bar$/,
     (s, o) => s.navHide === !o && (o ? s.navY >= 0 && s.calls === "h64,show" : s.navY < 0 && s.calls.endsWith("hide")),
   );
+  // these have no switch: they're always there, whatever an older version of this panel has stored
   {
-    const a = await flip("Backdrop behind queue panel");
-    await p.waitForTimeout(1200);
+    const names = await p.locator("#theme-settings .name").allTextContents();
+    check("no switches for them", !names.some((n) => /Figtree|transitions|Picture headers|window border|queue panel/.test(n)), names);
     const c = await S();
+    check("picture headers", c.picOn && c.img && !c.tint, c);
+    check("black window border", c.frame !== "none", c.frame);
     check(
       "queue see-through, library solid",
       c.rp === "rgba(0, 0, 0, 0)" && c.lib === "rgb(10, 11, 13)" && c.libin === "rgb(10, 11, 13)" && c.mvo === "1",
       c,
     );
-    const z = await flip("Backdrop behind queue panel");
-    check("side panels off", z.lib === "rgb(10, 11, 13)" && z.libin !== "rgba(0, 0, 0, 0)", z);
   }
   {
     const z = await S();
@@ -168,15 +174,15 @@ const svg = (c) => [
   {
     const c = await flip("Blurred backdrop");
     check("backdrop off", c.bd === 0, c);
+    check("the queue is solid then", c.rp === "rgb(10, 11, 13)", c.rp);
     check("darkness locked", await box("Backdrop darkness").isDisabled());
     await p.keyboard.press("Alt+b");
     await p.waitForTimeout(900);
     const z = await S();
     check("Alt+B back on, switch follows", z.bd === 1 && (await box("Blurred backdrop").isChecked()), z);
   }
-  await flip("Page transitions");
   check(
-    "transition off",
+    "a new page is there at once",
     await p.evaluate(async () => {
       const m = document.querySelector("main");
       m.innerHTML = '<section data-testid="playlist-page" data-test-uri="q"></section>';

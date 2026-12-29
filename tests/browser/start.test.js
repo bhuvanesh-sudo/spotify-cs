@@ -2,7 +2,7 @@
 // never keep anyone out.
 const { themeCss, extension, launch, serve, check, pageError, finish } = require("./setup");
 
-const SCRIPTS = ["accent", "cat", "header", "reveal", "settings", "starting", "topbar"];
+const SCRIPTS = ["accent", "cat", "header", "settings", "starting", "topbar"];
 const html = `<!doctype html><html><head><style>${themeCss()}</style></head><body style="margin:0">
   ${SCRIPTS.map((f) => `<script src="/${f}.js"></script>`).join("")}
   <script>

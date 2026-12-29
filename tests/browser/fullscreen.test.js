@@ -322,14 +322,13 @@ const { openPlayer, B } = require("./player");
   }
   // an open side panel: a thin line beside the view instead of a black gap, and it ends above the player bar, idle or not
   {
-    p = await openPlayer(b, { cls: "bd-on bd-panels nav-hide" });
+    p = await openPlayer(b, { cls: "bd-on nav-hide" });
     await p.evaluate(() => {
       const d = document.createElement("div");
       d.className = "bd on";
       d.style.cssText = "position:fixed;inset:0;z-index:0;background:linear-gradient(#24403a,#471c17)";
       d.style.backgroundImage = "linear-gradient(#24403a,#471c17)";
       if (!document.querySelector(".bd")) document.body.prepend(d);
-      document.documentElement.classList.add("bd-panels");
       S.open = true;
       S.amb = true;
       S.mode = "lyrics";

@@ -2,7 +2,7 @@
 const http = require("http");
 const { spotifyCss, themeCss, extension, launch, check, pageError, finish } = require("./setup");
 
-const html = `<!doctype html><html class="encore-dark-theme bd-on bd-panels"><style>${spotifyCss()}</style>
+const html = `<!doctype html><html class="encore-dark-theme bd-on"><style>${spotifyCss()}</style>
   <style>[data-testid="cover-art-slot"] { width: 300px; height: 300px; overflow: hidden } [data-testid="cover-art-slot"] > div { width: 100%; height: 100% }
   .cover { width: 100%; height: 100%; display: block } [data-testid="cover-art-placeholder"] { width: 100%; height: 100%; background: #282828 }</style>
   <style>${themeCss()}</style><body style="margin:0"><div id="main" style="height:100vh"><aside><div data-npv-root><div data-testid="cover-art-slot"><div id="in"></div></div></div></aside></div></body></html>`;

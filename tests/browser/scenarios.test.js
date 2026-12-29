@@ -186,15 +186,6 @@ const html = (
   // --- pages
   {
     const p = await open();
-    await p.evaluate(() => {
-      window.fades = 0;
-      const main = document.querySelector("main"),
-        animate = main.animate;
-      main.animate = function (...a) {
-        fades++;
-        return animate.apply(this, a);
-      };
-    });
     const go = (f) => p.evaluate(`(${f})()`);
     const visit = (path) =>
       p.evaluate((u) => {
@@ -216,17 +207,10 @@ const html = (
       document.querySelector("section").innerHTML = "<h1>Low Profile</h1><p>text</p>";
     });
     await p.waitForTimeout(900);
-    check("a page whose title loads late fades in once", (await p.evaluate(() => fades)) === 1, await p.evaluate(() => fades));
     check(
       "a title with Profile in it doesn't make it a profile page",
       !(await p.evaluate(() => document.documentElement.classList.contains("is-profile"))),
     );
-    await go(() => {
-      history.pushState(null, "", "/genre/y");
-      document.querySelector("section").innerHTML = "<h1>Another</h1>";
-    });
-    await p.waitForTimeout(900);
-    check("the next page fades in as well", (await p.evaluate(() => fades)) === 2, await p.evaluate(() => fades));
     for (const path of ["/user/abc", "/id/abc/username/x"]) {
       await visit(path);
       await p.waitForTimeout(900);

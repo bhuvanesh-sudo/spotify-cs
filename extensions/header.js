@@ -51,10 +51,8 @@
     for (let n = root; n; n = w.nextNode()) if (n.matches(SEL)) out.add(n);
   };
 
-  // <main> stays mounted while Spotify swaps the page inside it, so a CSS animation on it only
-  // ever plays once. Play it from here whenever the page's identity changes instead.
-  let pageKey = null, shown = null, name = "";
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  // <main> stays mounted while Spotify swaps the page inside it: tell the other scripts when that happens
+  let pageKey = null;
   const checkPage = () => {
     const main = mv.querySelector("main");
     const page = main?.querySelector('section[data-testid], [data-testid$="-page"]') || main?.querySelector("section");
@@ -63,13 +61,7 @@
     const title = page.querySelector("h1")?.textContent || "";
     const key = `${page.dataset.testid}|${page.dataset.testUri || title}`;
     if (key === pageKey) return;
-    const late = page === shown && (!name || name === title); // the same page, which only now got its title
     pageKey = key;
-    shown = page;
-    name = title;
-    if (!late && !calm.matches && !document.documentElement.classList.contains("no-transitions")) main.animate(
-      [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
-      { duration: 320, easing: "cubic-bezier(.2, .7, .2, 1)" });
     dispatchEvent(new Event("cs:page"));
   };
 
@@ -150,7 +142,7 @@
           else if (m.attributeName === "data-test-uri" || m.target.matches(TITLE)) swapped = true;
         } else for (const n of m.addedNodes) n.nodeType === 1 ? added.add(n) : swapped = true;
       }
-      // a new page starts to fade in right away: waiting for the next frame would show it for a moment first
+      // a new page is announced right away: waiting for the next frame would show it with the last one's colours first
       if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && n.isConnected && (n.matches("section, main") || n.querySelector("section"))))) checkPage();
       if (queued || !(swapped || added.size || changed.size)) return;
       queued = true;

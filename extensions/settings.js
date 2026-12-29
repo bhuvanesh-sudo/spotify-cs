@@ -8,15 +8,10 @@
     ["Appearance"],
     { id: "backdrop", name: "Blurred backdrop", desc: "Show the current cover, blurred, behind everything. You can also press `Alt` `B`.", def: true, cls: "bd-on", when: true },
     { id: "dim", name: "Backdrop darkness", desc: "Further right is darker.", def: 80, type: "range", min: 40, max: 95, needs: "backdrop" },
-    { id: "panels", name: "Backdrop behind queue panel", desc: "Let it show through the panel on the right.", def: false, cls: "bd-panels", when: true, needs: "backdrop" },
     { id: "fixed", name: "Fixed accent colour", desc: "Use one colour instead of taking it from the cover.", def: false },
     { id: "accent", name: "Accent colour", desc: "Click the swatch to choose.", def: "#1ed760", type: "color", needs: "fixed" },
-    { id: "font", name: "Figtree font", desc: "Off, it's Spotify's own.", def: true, cls: "spotify-font", when: false },
-    { id: "frame", name: "Black window border", desc: "A thin black edge around the window.", def: true, cls: "no-frame", when: false },
-    { id: "pictures", name: "Picture headers", desc: "Pictures at the top of artists, On Repeat and mixes.", def: true, cls: "no-pictures", when: false },
     { id: "folders", name: "Folder covers", desc: "Your own pictures on playlist folders.", def: true, cls: "no-folder-covers", when: false },
     { id: "lyricsCard", name: "Lyrics preview", desc: "The lyrics card in the now playing panel.", def: true, cls: "no-lyrics-card", when: false },
-    { id: "transitions", name: "Page transitions", desc: "Fade between pages, and as things scroll into view.", def: true, cls: "no-transitions", when: false },
     { id: "start", name: "Loading page", desc: "While Spotify starts, the cat runs along the progress bar until everything is there.", def: true },
     { id: "startEyes", name: "Eyes on the loading page", desc: "They watch the cat, and close when Spotify is ready.", def: true, needs: "start" },
     { id: "cat", name: "Cat", desc: "Lives on the progress bar.", def: true, cls: "no-cat", when: false },
@@ -152,7 +147,6 @@
 
   // the queue panel has no stable name, but it always sits in this column next to the main view
   const tagSides = () => {
-    if (!get("panels")) return;
     const main = document.getElementById("main-view");
     for (const e of document.querySelector("[data-navgrid]")?.children || []) {
       if (!e.hasAttribute("data-side") && !e.contains(main) && getComputedStyle(e).gridColumnStart === "right-sidebar") e.setAttribute("data-side", "");

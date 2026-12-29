@@ -8,7 +8,6 @@ A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's
 
 - **Dark theme** with flat, bordered panels and rounded cards
 - **Dynamic accent colour** pulled from the current track's cover art, with a smooth transition between songs
-- **Figtree** as the font throughout; Spotify's own is a switch away in the settings panel
 - **Blurred cover backdrop** behind the main view and the gaps between panels (toggle with `Alt+B`); page header tints are removed so the backdrop shows through
 - **Loading page**: while Spotify starts, the cat runs along the progress bar over the last backdrop while a pair of pixel eyes watches it, and the app fades in once everything is there; any click or key skips it
 - **Settings panel** (`Alt+S`): switch parts of the look on or off, and bring back anything the theme hides, without patching again
@@ -17,7 +16,6 @@ A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's
 - **Picture headers** on artists, On Repeat and mixes melt into the backdrop and fade as you scroll
 - **Fullscreen look**: blurred cover, large artwork and title with the lyrics beside them, and controls that fade away when idle and stay away until you move the mouse
 - **Pinned cover**: click the small cover in the player bar to pin a large one above it; click the large cover to unpin
-- **Page transitions** when switching pages, and a soft fade as things scroll into view
 - **Hidden top bar**: slides down when you hover the top edge where its buttons are; bell, friend activity and Browse are hidden
 - **oneko** cat that scratches, dashes along the player bar and wanders all over the window, around the pinned cover or the large one in fullscreen; click it to send it to sleep on the bar, click again to wake it. In fullscreen it sleeps on its own cat tree
 
@@ -51,7 +49,7 @@ spotify-cs/
 ├── patch.py        # applies / restores the theme
 ├── color.ini       # base colour palette
 ├── user.css        # styling
-├── assets/         # the cat, and the Figtree font with its licence
+├── assets/         # the cat
 ├── folders/        # covers for playlist folders, e.g. Chill.jpg for "Chill"
 ├── tests/          # for patch.py, and browser/ for the theme's features
 ├── docs/
@@ -64,10 +62,9 @@ spotify-cs/
     ├── cattree.js     # its tree in fullscreen
     ├── folders.js     # playlist folder covers
     ├── fullscreen.js  # fullscreen look
-    ├── header.js      # clears page header tints, plays page transitions
+    ├── header.js      # clears page header tints
     ├── nowplaying.js  # now-playing mode
     ├── panels.js      # clean switch between queue and now playing
-    ├── reveal.js      # fades things in as they scroll into view
     ├── settings.js    # settings panel
     ├── starting.js    # loading page
     ├── shortcuts.js   # keys for home, search, fullscreen, profile and settings
@@ -139,7 +136,7 @@ They run on stand-in pages styled with the CSS of the Spotify on your computer, 
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). `assets/oneko.gif` is not mine and isn't covered by it. The font, [Figtree](https://github.com/erikdkennedy/figtree), is under the SIL Open Font License (`assets/figtree-LICENSE.txt`).
+The code is under the [MIT licence](LICENSE). `assets/oneko.gif` is not mine and isn't covered by it.
 
 ## Disclaimer
 

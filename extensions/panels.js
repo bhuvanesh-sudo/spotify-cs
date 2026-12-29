@@ -45,7 +45,7 @@
 
   const watch = () => {
     if (side?.isConnected) return;
-    side = root.classList.contains("bd-panels") ? document.querySelector("[data-side]") : null; // tagged by settings.js
+    side = root.classList.contains("bd-on") ? document.querySelector("[data-side]") : null; // tagged by settings.js
     if (!side) return;
     seen.disconnect();
     seen.observe(side, { childList: true, subtree: true });

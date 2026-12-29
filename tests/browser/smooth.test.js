@@ -211,7 +211,11 @@ const go = (p, open) =>
         }),
       when,
     );
-    check(`a new page isn't there before it fades in (put in during a ${when})`, seen[0] < 0.5 && seen.at(-1) === 1, seen.slice(0, 5));
+    check(
+      `a new page is there at once (put in during a ${when})`,
+      seen.every((o) => o === 1),
+      seen.slice(0, 5),
+    );
     await p.waitForTimeout(500);
   }
   await b.close();

@@ -6,7 +6,7 @@ const { themeCss, extension, launch, check, pageError, finish } = require("./set
   for (const lag of [0, 400]) {
     const p = await b.newPage({ viewport: { width: 500, height: 500 } });
     p.on("pageerror", pageError);
-    await p.setContent(`<!doctype html><html class="encore-dark-theme bd-on bd-panels"><style>${themeCss()}</style>
+    await p.setContent(`<!doctype html><html class="encore-dark-theme bd-on"><style>${themeCss()}</style>
       <body style="margin:0;color:#fff"><div id="main"><div data-side id="side" style="height:400px;width:300px;position:relative"><div id="box" style="position:relative;height:100%"></div></div></div></body></html>`);
     // now playing lies underneath and is removed late; the others slide in over it and out again, each in an element
     // that React knows by the key "panel-overlay". "lag" is how long a panel takes to be ready.
