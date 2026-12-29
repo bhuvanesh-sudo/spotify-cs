@@ -48,7 +48,15 @@
     bctx.fillRect(0, 0, 128, 128);
     try { return bcv.toDataURL("image/png"); } catch { return bcv; } // may be shown but not read: then the drawing itself
   };
-  let lastBd = "", bdTok = 0;
+  // the last one is there again right away when Spotify starts, before any song is known
+  const LOOK = "startLook";
+  let lastBd = "", bdTok = 0, before = {};
+  try { before = JSON.parse(localStorage.getItem(LOOK)) || {}; } catch {}
+  if (/^data:image\//.test(before.bd)) {
+    lastBd = before.bd;
+    layers[0].style.backgroundImage = `url("${lastBd}")`;
+    layers[0].classList.add("on");
+  }
   const setBackdrop = async bd => {
     if (!bd || !html.classList.contains("bd-on")) return;
     const id = ++bdTok;
@@ -71,7 +79,7 @@
     dispatchEvent(new Event("cs:backdrop")); // fullscreen.js shows it too
   };
 
-  let fromCover = FALLBACK;
+  let fromCover = lastBd && before.a && before.b ? [before.a, before.b] : FALLBACK;
   const paint = () => {
     const fixed = html.dataset.accent;
     const [a, b] = fixed ? [fixed, `color-mix(in srgb, ${fixed} 85%, white)`] : fromCover;
@@ -82,7 +90,9 @@
     fromCover = [a, b];
     paint();
     if (bd) { lastBd = bd; setBackdrop(bd); }
+    try { if (typeof bd === "string") localStorage.setItem(LOOK, JSON.stringify({ a, b, bd })); else localStorage.removeItem(LOOK); } catch {}
   };
+  if (lastBd) paint();
 
   let wanted = ""; // the cover asked for last: a slow one may arrive when another song is already playing
   const extract = (img, src) => {
@@ -259,7 +269,10 @@
   addEventListener("cs:settings", e => {
     const changed = id => e.detail.includes(id);
     if ((changed("fixed") || changed("accent")) && (last || bare || html.dataset.accent)) paint();
-    if (!last) return; // nothing playing yet: the first cover picks up the rest by itself
+    if (!last) { // nothing playing yet: the first cover picks up the rest by itself
+      if (!html.classList.contains("bd-on")) layers.forEach(l => l.classList.remove("on", "under"));
+      return;
+    }
     if (changed("dim")) load(last); // redraws the backdrop
     else if (changed("backdrop")) {
       if (html.classList.contains("bd-on")) setBackdrop(lastBd); else layers.forEach(l => l.classList.remove("on", "under"));

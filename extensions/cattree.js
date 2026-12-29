@@ -51,6 +51,37 @@
   }
   document.body.append(tree);
 
+  // Whether the song on the left leaves room for it. A long title, like the file name of a local file, ends before the tree
+  // instead of taking its place (user.css)
+  let known = "", fits = false;
+  const room = (bar, end, limit) => {
+    const widget = bar.querySelector('[data-testid="now-playing-widget-v2"]');
+    const title = widget?.querySelector('[data-testid="context-item-link"], [data-testid="context-item-info-title"], [dir="auto"]');
+    let words = title;
+    while (words && words.parentElement !== widget) words = words.parentElement;
+    const now = [bar.textContent.replace(/[\d:-]+/g, ""), limit, innerWidth].join("|");
+    if (now === known && (!words || words.hasAttribute("data-room") === (fits === "cut"))) return !!fits;
+    known = now;
+    for (const e of document.querySelectorAll("[data-room]")) e.removeAttribute("data-room");
+    const right = e => { // of its text, as the element itself may be as wide as its column, which cuts it off
+      const all = document.createRange();
+      all.selectNodeContents(e);
+      const r = (e.matches("[dir=auto]") ? all : e).getBoundingClientRect();
+      let col = e;
+      while (col.parentElement !== bar && !col.parentElement.querySelector('[data-testid="playback-progressbar"]')) col = col.parentElement;
+      return r.width && r.left < end ? Math.min(r.right, col.getBoundingClientRect().right) : 0;
+    };
+    const song = [...bar.querySelectorAll('a, button, img, [data-testid="now-playing-widget-v2"] [dir="auto"]')].filter(e => !e.closest("[data-cover-slot]"));
+    if (Math.max(0, ...song.map(right)) < limit) return fits = true;
+    if (!words) return fits = false;
+    const r = words.getBoundingClientRect(), after = Math.max(r.right, ...song.filter(e => !words.contains(e)).map(right)) - r.right; // buttons behind it
+    const width = limit - after - r.left;
+    if (width < 90) return fits = false;
+    words.style.setProperty("--room", width + "px");
+    words.setAttribute("data-room", "");
+    return !!(fits = "cut");
+  };
+
   // between the song on the left and the start of the progress bar, away from the lyrics; no tree where that's too narrow
   const place = () => {
     const on = c => root.classList.contains(c);
@@ -61,20 +92,14 @@
     if (ok) {
       const d = devicePixelRatio || 1, unit = Math.max(1, Math.round(d)) / d, w = W * unit;
       const end = line.left - 52; // the elapsed time is in between
-      // long titles are cut off at the edge of their column
-      const song = [...bar.querySelectorAll('a, button, img, [data-testid="now-playing-widget-v2"] [dir="auto"]')].filter(e => e.getBoundingClientRect().left < end && !e.closest("[data-cover-slot]"));
-      const edge = Math.max(0, ...song.map(e => {
-        let col = e;
-        while (col.parentElement !== bar && !col.parentElement.querySelector('[data-testid="playback-progressbar"]')) col = col.parentElement;
-        const r = e.getBoundingClientRect();
-        return r.width ? Math.min(r.right, col.getBoundingClientRect().right) : 0;
-      }));
-      ok = end - w > edge + 12;
+      const limit = end - w - 12;
+      ok = room(bar, end, limit);
       if (ok) {
         const snap = v => Math.round(v * d) / d;
         tree.style.cssText = `left:${snap(end - w)}px;top:${snap(line.top + 8 - H * unit)}px;width:${w}px;height:${H * unit}px`;
       }
     }
+    if (!ok) { known = ""; for (const e of document.querySelectorAll("[data-room]")) e.removeAttribute("data-room"); }
     if (tree.hidden === !ok) return;
     tree.hidden = !ok;
     dispatchEvent(new Event("cs:tree"));

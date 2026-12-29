@@ -319,6 +319,7 @@ html.np #cat > div { pointer-events: none; }
 #cat-tree div { position: absolute; background: color-mix(in srgb, var(--accent) 88%, #fff); }
 #cat-tree .low { background: color-mix(in srgb, var(--accent) 70%, #000); }
 #cat-tree .ink { background: #16130f; }
+[data-room] { max-width: var(--room) !important; overflow: hidden; mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); } /* the title beside it */
 @keyframes cat-tree-in { from { opacity: 0; } }
 
 /* blurred cover backdrop: blurred, darkened and cropped once in accent.js (Alt+B toggles) */
@@ -586,6 +587,20 @@ html.full-look.bd-on [data-full-scroll]:has([data-full-lyrics]) + [data-full-edg
 }
 html.full-look [data-testid="lyrics-line"] { transition: color .3s ease, opacity .3s ease !important; }
 html.full-lyrics [data-testid="lyrics-line"] { font-size: clamp(20px, 3.8vh, 56px); line-height: 1.3; }
+
+/* the loading page (starting.js). As an animation, so that the app shows after 14 seconds even if that script fails */
+@keyframes start-hide { from, to { opacity: 0; } }
+html.starting #main { animation: start-hide 14s; pointer-events: none; }
+html:is(.starting, .opening) #main { transition: none; }
+html.starting body { cursor: default; }
+html.starting #cover-pop { opacity: 0 !important; }
+html.starting:not(.no-frame) body::after { opacity: 1; visibility: visible; transition: none; }
+#start-line { position: fixed; z-index: 6; height: 12px; pointer-events: none; transition: opacity .3s ease .75s; }
+#start-line::before, #start-line i { content: ""; position: absolute; top: 4px; left: 0; width: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .22); }
+#start-line i { width: calc(var(--cat, 0) * 100%); background: var(--accent); }
+#start-line.alone i { width: calc(var(--at, 0) * 100%); transition: width .5s ease; }
+#start-line.done { opacity: 0; }
+#start-line.done i { width: calc(var(--at, 0) * 100%); transition: width .7s cubic-bezier(.2, .7, .2, 1); }
 
 /* now-playing mode (nowplaying.js, Alt+N) */
 #main { transition: opacity .4s ease; }

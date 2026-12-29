@@ -61,7 +61,7 @@ const svg = (c) => [
   check("off by default, never starts", !(await np()).on);
   await p.keyboard.press("Alt+s");
   await p.locator("#theme-settings label", { hasText: "Start by itself" }).locator("input").click();
-  await p.locator("#theme-settings select").selectOption("2");
+  await p.locator("#theme-settings label:has-text(\"Start after\") select").selectOption("2");
   await p.waitForTimeout(400);
   check(
     "wait stored",

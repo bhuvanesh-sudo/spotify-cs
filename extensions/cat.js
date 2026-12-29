@@ -36,13 +36,17 @@
     const snap = v => Math.round(v * d) / d;
     return `translate(${snap(x - size / 2)}px, ${snap(y - size * 30 / 32)}px)`;
   };
-  const place = () => { el.style.transform = at(x, y); };
+  let line = null; // on the loading page: the line it runs along (starting.js), which is green as far as it has come
+  const place = () => {
+    el.style.transform = at(x, y);
+    if (line) { const r = line.getBoundingClientRect(); line.style.setProperty("--cat", (x - r.left) / r.width); }
+  };
   const look = (p, f) => { if (p !== pose || f !== frame) { pose = p; frame = f; show(); } };
 
   // the ledge it lives on, or nothing when neither is on screen
   const ledge = () => {
     const np = root.classList.contains("np");
-    const r = document.querySelector(np ? "#now-playing .art" : '[data-testid="playback-progressbar"]')?.getBoundingClientRect();
+    const r = document.querySelector(root.classList.contains("starting") ? "#start-line" : np ? "#now-playing .art" : '[data-testid="playback-progressbar"]')?.getBoundingClientRect();
     if (!r?.width) return null;
     const pad = size / 2;
     return { np, left: r.left + pad, right: r.right - pad, y: np ? r.top : r.top + 5 };
@@ -90,24 +94,24 @@
     }
   };
 
-  // In hops: big ones like the original oneko, tiny ones that look like gliding, or in between (a setting). It's as fast
-  // either way, and each picture of its legs stays for as long
-  const HOPS = { big: 60, medium: 33, tiny: 16 }, SPEED = .24, LEGS = 120; // ms per hop, page pixels per ms, ms per picture
+  // In hops of 14 pixels with 60ms in between, two for each picture of its legs. Or, as a setting, smaller ones at about
+  // the same speed: those need even timing, while the original's comes from just waiting
+  const HOPS = { medium: 33, tiny: 16 }, SPEED = .24, LEGS = 120; // ms per hop, page pixels per ms, ms per picture
   const leg = async (tx, ty) => {
     let next = performance.now();
-    for (let ran = 0; ;) {
-      const tick = HOPS[root.dataset.catHops] || HOPS.medium, STEP = tick * SPEED;
+    for (let i = 0, ran = 0; ; i++) {
+      const small = HOPS[root.dataset.catHops], tick = small || 60, STEP = small ? small * SPEED : 14;
       const dx = tx - x, dy = ty - y, far = Math.hypot(dx, dy);
       if (far < 1) break;
       const way = (dy / far < -.4 ? "N" : dy / far > .4 ? "S" : "") + (dx / far < -.4 ? "W" : dx / far > .4 ? "E" : "");
       const go = Math.min(1, STEP / far);
       x += dx * go;
       y += dy * go;
-      look(way, Math.floor(ran / LEGS));
+      look(way, small ? Math.floor(ran / LEGS) : i >> 1);
       ran += tick;
       place();
       next = Math.max(next + tick, performance.now()); // timers run late: without this the hops would be uneven
-      await wait(next - performance.now());
+      await wait(small ? next - performance.now() : tick);
     }
     x = tx;
     y = ty;
@@ -243,6 +247,7 @@
   const sleepy = () => calm.matches || root.classList.contains("cat-naps") || root.classList.contains("np")
     || (elsewhere && !root.classList.contains("cat-always"));
   let placed = false; // false: it appears on the ledge, true: it runs there from where it is
+  let started = false; // it was on the loading page
   const live = async () => {
     for (;;) {
       try {
@@ -250,6 +255,24 @@
         const l = sleepy() ? bed() : ledge();
         el.hidden = off() || !l;
         if (el.hidden) { placed = false; await wait(500); continue; }
+        line = root.classList.contains("starting") && !sleepy() ? document.getElementById("start-line") : null;
+        if (line) {
+          started = true;
+          home = +line.dataset.at || 0;
+          const goal = l.left + (l.right - l.left) * home;
+          if (!placed) { x = l.left; y = l.y; placed = true; }
+          y = l.y;
+          if (goal - x > 1) await leg(goal, y);
+          else { line.dataset.cat = home === 1 ? "there" : ""; place(); look("idle", 0); await wait(100); }
+          continue;
+        }
+        if (started) { // the app opens around it: it ends up at the end of the progress bar and watches for a moment
+          started = false;
+          home = 1;
+          if (away()) await goHome();
+          await act("idle", 1500, 300);
+          continue;
+        }
         const fresh = !placed;
         if (fresh) { sit(l); placed = true; appear(); }
         if (sleepy()) {
@@ -290,6 +313,7 @@
   });
   for (const e of [document.body, root]) moved.observe(e, { attributeFilter: ["class"] });
   addEventListener("cs:np", startle);
+  addEventListener("cs:start", interrupt);
   addEventListener("cs:tree", () => { if (sleepy()) home = spot(); interrupt(); });
   const change = () => { if (sleepy()) home = spot(); interrupt(); };
   addEventListener("cs:settings", e => { if (e.detail.includes("cat")) startle(); else if (e.detail.includes("catRuns") || (elsewhere && e.detail.includes("catAway"))) change(); });

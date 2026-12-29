@@ -237,8 +237,34 @@ const listen = (f) =>
   };
   let r = await room("Short", true);
   check("short title: the tree is there", r.shown && r.clear, r);
-  r = await room("A rather long title of a local file that goes on and on.mp3", true);
-  check("long title: the tree isn't in front of it", r.clear, r);
+  const LONG = "01 - A rather long name of a local file that goes on and on (official audio) [128kbps].mp3";
+  for (const cover of ["green", null])
+    for (const wide of [false, true]) {
+      await room(LONG, true);
+      await p.evaluate(
+        ([title, cover, wide]) => {
+          play({ title, cover });
+          // Spotify's title can be as wide as its column
+          if (wide) document.querySelector(".t").style.width = "340px";
+        },
+        [LONG, cover, wide],
+      );
+      await p.waitForTimeout(3300);
+      r = await p.evaluate(() => {
+        const t = document.getElementById("cat-tree"),
+          w = document.querySelector("[data-room]")?.getBoundingClientRect();
+        return { shown: !t.hidden, tree: t.getBoundingClientRect().left, words: w?.right, width: w?.width };
+      });
+      check(
+        `long title, ${cover ? "with" : "without"} a cover${wide ? ", wide column" : ""}: tree stays, title ends before it`,
+        r.shown && r.words <= r.tree - 11 && r.width > 90,
+        r,
+      );
+    }
+  await p.evaluate(() => play({ title: "Short again", cover: "green" }));
+  await p.waitForTimeout(1500);
+  r = await p.evaluate(() => [!document.getElementById("cat-tree").hidden, document.querySelectorAll("[data-room]").length]);
+  check("short one after it: nothing cut", r.join() === "true,0", r);
   await b.close();
   files.close();
   page.close();

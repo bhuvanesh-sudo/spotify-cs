@@ -131,8 +131,8 @@ const WIDTH = 1536,
   // real time: the size and pace of its hops, by setting
   const p = await open(false, false);
   for (const [hops, size, pace] of [
-    ["", 8, 33],
-    ["big", 14.4, 60],
+    ["", 14, 63], // the original: 60ms and whatever the timer adds
+    ["medium", 8, 33],
     ["tiny", 3.9, 16.7],
   ]) {
     const [n, far, ms] = await p.evaluate(async (hops) => {
