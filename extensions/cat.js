@@ -99,8 +99,11 @@
   const HOPS = { medium: 33, tiny: 16 }, SPEED = .24, LEGS = 120; // ms per hop, page pixels per ms, ms per picture
   const leg = async (tx, ty) => {
     let next = performance.now();
+    // everything has loaded: it sprints what's left of the line, in about three quarters of a second
+    const rush = line && home === 1 ? Math.min(3.4, Math.max(1, Math.abs(tx - x) / 750 / SPEED)) : 1;
     for (let i = 0, ran = 0; ; i++) {
-      const small = HOPS[root.dataset.catHops], tick = small || 60, STEP = small ? small * SPEED : 14;
+      const small = HOPS[root.dataset.catHops], tick = small || 60 / Math.min(2, rush), STEP = small ? small * SPEED * rush : 14 * Math.max(1, rush / 2);
+      if (line && line.dataset.at > home) return; // further to go by now
       const dx = tx - x, dy = ty - y, far = Math.hypot(dx, dy);
       if (far < 1) break;
       const way = (dy / far < -.4 ? "N" : dy / far > .4 ? "S" : "") + (dx / far < -.4 ? "W" : dx / far > .4 ? "E" : "");

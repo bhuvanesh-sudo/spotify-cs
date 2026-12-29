@@ -89,7 +89,7 @@
     line.classList.toggle("alone", alone);
     line.style.setProperty("--at", line.dataset.at);
     if (document.hidden || now - began > 12000) return open();
-    if (ready && now - ready > (alone ? 400 : line.dataset.cat === "there" ? 150 : 1200)) eyes ? closing ||= now : open();
+    if (ready && now - ready > (alone ? 400 : line.dataset.cat === "there" ? 150 : 5000)) eyes ? closing ||= now : open();
   };
 
   const seconds = s => { const p = (s || "").match(/\d+/g); return p ? p.reduce((a, n) => a * 60 + +n, 0) : 0; };

@@ -237,6 +237,56 @@ const NORMAL = "main:300,bar:700,library:1100,page:1500,picture:2000";
   check("and sleeps again once the app is there", ["2,0", "2,1"].includes(asleep[0]) && asleep[1], asleep);
   await p.close();
 
+  // --- Spotify is quick, and the line long: the cat still makes it to the end before anything closes
+  for (const hops of ["big", "medium", "tiny"]) {
+    p = await open(
+      "main:50,bar:100,library:200,page:300,picture:400",
+      `localStorage.setItem("themeSettings", '{"catHops":"${hops}"}');
+      new MutationObserver((_, o) => {
+        if (!document.head) return;
+        o.disconnect();
+        const s = document.createElement("style");
+        s.textContent = "[data-testid=playback-progressbar] { left: 130px !important; width: 740px !important; }";
+        document.head.append(s);
+      }).observe(document, { childList: true, subtree: true });`,
+    );
+    const dash = await p.evaluate(
+      () =>
+        new Promise((done) => {
+          const out = [],
+            end = performance.now() + 5000;
+          const step = () => {
+            const r = document.getElementById("cat").getBoundingClientRect(),
+              l = document.getElementById("start-line")?.getBoundingClientRect(),
+              e = document.querySelector("#start-eyes path");
+            out.push({
+              t: performance.now(),
+              starting: document.documentElement.classList.contains("starting"),
+              left: l && r.width ? l.right - r.right : null,
+              x: r.left,
+              line: l?.left,
+              eyes: e?.getBBox().height,
+            });
+            performance.now() < end ? requestAnimationFrame(step) : done(out);
+          };
+          step();
+        }),
+    );
+    const on = dash.filter((f) => f.starting && f.left !== null),
+      last = on.at(-1),
+      smile = on.find((f, i) => f.eyes <= 8 && on.slice(i).every((g) => g.eyes <= 8)),
+      steps = on.map((f, i) => (i && on[i - 1].line === f.line ? f.x - on[i - 1].x : 0));
+    check(`quick start, ${hops}: the cat is at the end before the eyes close`, smile && Math.abs(smile.left) < 2, [smile, last]);
+    check(
+      `quick start, ${hops}: only forward, and no leaps`,
+      steps.every((d) => d > -1 && d < 60),
+      Math.max(...steps),
+    );
+    check(`quick start, ${hops}: still over soon`, last.t < 2900, last.t);
+    await p.evaluate(() => localStorage.clear());
+    await p.close();
+  }
+
   // --- the eyes: they follow the cat, close, and only then does the app come in
   p = await open(NORMAL);
   const eyes = await p.evaluate(
