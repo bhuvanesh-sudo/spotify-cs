@@ -175,6 +175,28 @@ const NORMAL = "main:300,bar:700,library:1100,page:1500,picture:2000";
   check("even with its script stuck, the app comes into view", s.app === 1, s);
   await p.close();
 
+  // --- with the big cover pinned: neither it nor its shadow on the loading page, nor an empty box before it has loaded
+  for (const start of [true, false]) {
+    p = await open(
+      NORMAL,
+      `localStorage.setItem("coverPinned", "1"); localStorage.setItem("themeSettings", '{"start":${start}}');
+      window.pops = [];
+      (function step() {
+        const e = document.getElementById("cover-pop");
+        if (e) pops.push([document.documentElement.classList.contains("starting"), e.childElementCount, +getComputedStyle(e).opacity]);
+        requestAnimationFrame(step);
+      })();`,
+    );
+    await p.waitForTimeout(6500);
+    const pops = await p.evaluate(() => pops),
+      name = start ? "pinned cover" : "pinned cover, no loading page";
+    const early = pops.filter(([starting, images, opacity]) => opacity > 0 && (starting || !images));
+    check(`${name}: not even its shadow before it's time`, !early.length, [early.length, early[0]]);
+    check(`${name}: there in the end`, pops.at(-1)[1] === 1 && pops.at(-1)[2] === 1, pops.at(-1));
+    await p.evaluate(() => localStorage.clear());
+    await p.close();
+  }
+
   // --- without the cat, and switched off
   p = await open(NORMAL, () => localStorage.setItem("themeSettings", '{"cat":false}'));
   await p.waitForTimeout(1600);
