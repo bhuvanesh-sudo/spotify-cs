@@ -255,7 +255,7 @@
         const l = sleepy() ? bed() : ledge();
         el.hidden = off() || !l;
         if (el.hidden) { placed = false; await wait(500); continue; }
-        line = root.classList.contains("starting") && !sleepy() ? document.getElementById("start-line") : null;
+        line = root.classList.contains("starting") && !calm.matches ? document.getElementById("start-line") : null;
         if (line) {
           started = true;
           home = +line.dataset.at || 0;
@@ -271,6 +271,7 @@
           home = 1;
           if (away()) await goHome();
           await act("idle", 1500, 300);
+          if (sleepy()) await act("tired", 1300, 300); // it was only up for this
           continue;
         }
         const fresh = !placed;

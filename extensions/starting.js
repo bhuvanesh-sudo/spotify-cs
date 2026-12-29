@@ -32,7 +32,7 @@
     const r = i.getBoundingClientRect();
     return r.width && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight;
   });
-  const began = performance.now();
+  const began = performance.now(), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let seen = 0, ready = 0; // when the page was there, and when all of it was
   const look = () => {
     const now = performance.now(), page = find("#main-view main section") && !find('[data-testid="loading-page"]');
@@ -41,7 +41,7 @@
     const steps = [!!find("#main"), follow(), late || !!find('#Desktop_LeftSidebar_Id :is([role="row"], [data-encore-id="listRow"])'), !!page, page && (late || !loading())];
     line.dataset.at = Math.max(line.dataset.at || 0, .1 + .9 * steps.filter(Boolean).length / steps.length);
     if (steps.every(Boolean)) ready ||= now;
-    const alone = !find("#cat:not([hidden])") || root.matches(".no-cat, .cat-naps") || settings.cat === false; // then the line fills by itself
+    const alone = !find("#cat:not([hidden])") || root.matches(".no-cat") || settings.cat === false || calm; // then the line fills by itself
     line.classList.toggle("alone", alone);
     line.style.setProperty("--at", line.dataset.at);
     if (document.hidden || now - began > 12000 || (ready && now - ready > (alone ? 400 : line.dataset.cat === "there" ? 150 : 1200))) open();
@@ -57,7 +57,7 @@
     follow();
     root.classList.replace("starting", "opening");
     dispatchEvent(new Event("cs:start")); // the cat goes on as usual
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, bar = find(BAR)?.closest("aside");
+    const bar = find(BAR)?.closest("aside");
     if (!calm) {
       const parts = [...find("#main-view")?.parentElement.children || []].filter(e => !e.contains(bar) && !e.hasAttribute("data-nav"));
       parts.forEach((e, i) => e.animate([{ opacity: 0, transform: "translateY(14px)" }, {}],

@@ -197,6 +197,46 @@ const NORMAL = "main:300,bar:700,library:1100,page:1500,picture:2000";
     await p.close();
   }
 
+  // --- a cat that was sent to sleep: up for the loading page, and back to sleep after it
+  p = await open(NORMAL, () => localStorage.setItem("themeSettings", '{"catRuns":false}'));
+  const spots = new Set(),
+    poses = new Set();
+  for (let i = 0; i < 22; i++) {
+    const [x, pose, starting] = await p.evaluate(() => {
+      const c = document.getElementById("cat"),
+        r = c.getBoundingClientRect(),
+        size = parseFloat(c.style.width);
+      return [
+        c.hidden ? null : Math.round(r.left),
+        c.style.backgroundPosition
+          .split(" ")
+          .map((v) => Math.round(-parseFloat(v) / size))
+          .join(),
+        document.documentElement.classList.contains("starting"),
+      ];
+    });
+    if (starting && x !== null) {
+      spots.add(x);
+      poses.add(pose);
+    }
+    await p.waitForTimeout(90);
+  }
+  check("sent to sleep earlier: it runs all the same", spots.size > 8 && !poses.has("2,0") && !poses.has("2,1"), [[...spots], [...poses]]);
+  await p.waitForTimeout(7000);
+  const asleep = await p.evaluate(() => {
+    const c = document.getElementById("cat"),
+      size = parseFloat(c.style.width);
+    return [
+      c.style.backgroundPosition
+        .split(" ")
+        .map((v) => Math.round(-parseFloat(v) / size))
+        .join(),
+      document.documentElement.classList.contains("cat-naps"),
+    ];
+  });
+  check("and sleeps again once the app is there", ["2,0", "2,1"].includes(asleep[0]) && asleep[1], asleep);
+  await p.close();
+
   // --- without the cat, and switched off
   p = await open(NORMAL, () => localStorage.setItem("themeSettings", '{"cat":false}'));
   await p.waitForTimeout(1600);
