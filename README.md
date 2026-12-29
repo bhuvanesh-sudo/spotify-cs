@@ -10,7 +10,7 @@ A custom dark theme for the Spotify desktop app on Windows. It patches Spotify's
 - **Dynamic accent colour** pulled from the current track's cover art, with a smooth transition between songs
 - **Figtree** as the font throughout; Spotify's own is a switch away in the settings panel
 - **Blurred cover backdrop** behind the main view and the gaps between panels (toggle with `Alt+B`); page header tints are removed so the backdrop shows through
-- **Loading page**: while Spotify starts, the cat runs along the progress bar over the last backdrop, and the app fades in once everything is there; any click or key skips it
+- **Loading page**: while Spotify starts, the cat runs along the progress bar over the last backdrop while a pair of pixel eyes watches it, and the app fades in once everything is there; any click or key skips it
 - **Settings panel** (`Alt+S`): switch parts of the look on or off, and bring back anything the theme hides, without patching again
 - **Now-playing mode**: after a minute without input (off by default, switch it on with `Alt+S`), Spotify fades away and leaves the cover, the title and the cat asleep on top; `Alt+N` starts it right away, any input ends it
 - **Playlist folder covers**: put a picture in `folders/` named after the playlist folder

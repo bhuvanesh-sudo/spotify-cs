@@ -237,6 +237,67 @@ const NORMAL = "main:300,bar:700,library:1100,page:1500,picture:2000";
   check("and sleeps again once the app is there", ["2,0", "2,1"].includes(asleep[0]) && asleep[1], asleep);
   await p.close();
 
+  // --- the eyes: they follow the cat, close, and only then does the app come in
+  p = await open(NORMAL);
+  const eyes = await p.evaluate(
+    () =>
+      new Promise((done) => {
+        const out = [],
+          end = performance.now() + 6000;
+        const step = () => {
+          const e = document.getElementById("start-eyes"),
+            b = e?.querySelector("path").getBBox(),
+            r = e?.getBoundingClientRect();
+          out.push({
+            t: performance.now(),
+            starting: document.documentElement.classList.contains("starting"),
+            d: e?.querySelector("path").getAttribute("d"),
+            box: b && [b.x, b.y, b.width, b.height],
+            mid: r && r.left + r.width / 2,
+            px: r && r.width / 38,
+          });
+          performance.now() < end ? requestAnimationFrame(step) : done(out);
+        };
+        step();
+      }),
+  );
+  const up = eyes.filter((e) => e.starting && e.box),
+    wide = up.filter((e) => e.box[3] === 16);
+  check("eyes in the middle, in whole pixels", up.length > 50 && up.every((e) => Math.abs(e.mid - 500) <= 1 && e.px % 1 === 0), up[0]);
+  check(
+    "they go along with the cat, from left to right",
+    wide[0]?.box[0] <= -17 && wide.at(-1)?.box[0] > -14 && wide.every((e, i) => !i || e.box[0] >= wide[i - 1].box[0]),
+    [wide[0], wide.at(-1)],
+  );
+  // the pupil: what's inside the outline, measured from the middle of the left eye
+  const pupil = (e) => {
+    const cells = [...e.d.matchAll(/M(-?\d+) (-?\d+)h1/g)]
+      .map((m) => [+m[1] + 0.5 - e.box[0] - 6, +m[2] + 0.5])
+      .filter(([x, y]) => Math.abs(x) < 4 && Math.abs(y) < 5.1);
+    return [0, 1].map((i) => cells.reduce((sum, c) => sum + c[i], 0) / cells.length);
+  };
+  const [from, to] = [pupil(wide[0]), pupil(wide.at(-1))];
+  check("the pupils look down at the cat, first to the left and then to the right", from[0] < 0 && to[0] > 1 && from[1] > 1 && to[1] > 1, [
+    from,
+    to,
+  ]);
+  check(
+    "they blink",
+    up.slice(up.indexOf(wide[0]), up.indexOf(wide.at(-1))).some((e) => e.box[3] < 8),
+  );
+  const smile = up.slice(up.indexOf(wide.at(-1)) + 1).filter((e) => e.box[3] <= 8);
+  check(
+    "they're closed for a moment before the app comes in",
+    smile.length && smile.at(-1) === up.at(-1) && smile.at(-1).t - smile[0].t > 300,
+    [smile[0], up.at(-1)],
+  );
+  check("and gone afterwards", !eyes.at(-1).box && !eyes.at(-1).starting, eyes.at(-1));
+  await p.close();
+  p = await open(NORMAL, () => localStorage.setItem("themeSettings", '{"startEyes":false}'));
+  await p.waitForTimeout(800);
+  check("switched off: no eyes, but the loading page", (await look(p)).starting && !(await p.$("#start-eyes")));
+  await p.close();
+
   // --- without the cat, and switched off
   p = await open(NORMAL, () => localStorage.setItem("themeSettings", '{"cat":false}'));
   await p.waitForTimeout(1600);

@@ -18,6 +18,7 @@
     { id: "lyricsCard", name: "Lyrics preview", desc: "The lyrics card in the now playing panel.", def: true, cls: "no-lyrics-card", when: false },
     { id: "transitions", name: "Page transitions", desc: "Fade between pages, and as things scroll into view.", def: true, cls: "no-transitions", when: false },
     { id: "start", name: "Loading page", desc: "While Spotify starts, the cat runs along the progress bar until everything is there.", def: true },
+    { id: "startEyes", name: "Eyes on the loading page", desc: "They watch the cat, and close when Spotify is ready.", def: true, needs: "start" },
     { id: "cat", name: "Cat", desc: "Lives on the progress bar.", def: true, cls: "no-cat", when: false },
     { id: "catRuns", name: "Cat runs around", desc: "Off, it sleeps on the progress bar. You can also click the cat.", def: true, cls: "cat-naps", when: false, needs: "cat" },
     { id: "catHops", name: "Cat movement", desc: "How it runs.", def: "big", type: "select", options: { big: "Original", medium: "Smaller hops", tiny: "Smooth" }, needs: "cat" },

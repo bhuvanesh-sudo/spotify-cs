@@ -601,6 +601,9 @@ html.starting:not(.no-frame) body::after { opacity: 1; visibility: visible; tran
 #start-line i { width: calc(var(--cat, 0) * 100%); background: var(--accent); }
 #start-line.alone i { width: calc(var(--at, 0) * 100%); transition: width .5s ease; }
 #start-line.done { opacity: 0; }
+#start-eyes { position: fixed; z-index: 6; pointer-events: none; transition: opacity .35s ease, transform .5s ease; }
+#start-eyes svg { display: block; width: 100%; height: 100%; }
+#start-eyes.done { opacity: 0; transform: scale(1.08); }
 #start-line.done i { width: calc(var(--at, 0) * 100%); transition: width .7s cubic-bezier(.2, .7, .2, 1); }
 
 /* now-playing mode (nowplaying.js, Alt+N) */
