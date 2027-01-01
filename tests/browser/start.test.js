@@ -11,6 +11,9 @@ const html = `<!doctype html><html><head><style>${themeCss()}</style></head><bod
     const steps = {
       main: () => add(document.body, '<div id="main" style="position:relative;height:100vh"><div id="grid" style="position:absolute;inset:10px 8px 88px;display:grid;grid-template-columns:200px 1fr;gap:8px"><div id="Desktop_LeftSidebar_Id"></div><div id="main-view"><main></main></div></div><div id="foot" style="position:absolute;inset:auto 0 0;height:88px"></div></div>'),
       bar: () => add(document.getElementById("foot"), '<aside data-testid="now-playing-bar" style="position:absolute;left:8px;right:8px;bottom:8px;height:72px;background:#0a0b0d"><div data-testid="now-playing-widget-v2"><a data-testid="context-item-link">T</a><img data-testid="cover-art-image" src="/cover" width="40" height="40"></div><span data-testid="playback-position">1:00</span><div data-testid="playback-progressbar" style="position:absolute;left:300px;top:46px;width:400px;height:12px"></div><span data-testid="playback-duration">-3:00</span></aside>'),
+      up: () => (document.querySelector("[data-testid=playback-progressbar]").style.top = "20px"),
+      down: () => (document.querySelector("[data-testid=playback-progressbar]").style.top = "58px"),
+      rest: () => (document.querySelector("[data-testid=playback-progressbar]").style.top = "46px"),
       library: () => add(document.getElementById("Desktop_LeftSidebar_Id"), '<div role="row"><div data-encore-id="listRow">Playlist</div></div>'),
       page: () => add(document.querySelector("main"), '<section data-testid="home-page"><h1>Home</h1><img id="slow" width="100" height="100"></section>'),
       picture: () => (document.getElementById("slow").src = "/cover"),
@@ -237,6 +240,33 @@ const NORMAL = "main:300,bar:700,library:1100,page:1500,picture:2000";
   check("and sleeps again once the app is there", ["2,0", "2,1"].includes(asleep[0]) && asleep[1], asleep);
   await p.close();
 
+  // --- the real progress bar jumps up and down while Spotify puts its bar together: the line doesn't
+  for (const known of [true, false]) {
+    p = await open(
+      "main:200,bar:400,up:550,down:750,up:900,rest:1050,library:1300,page:1600,picture:1900",
+      known ? "" : "sessionStorage.x || (localStorage.clear(), (sessionStorage.x = 1))",
+    );
+    const lies = await p.evaluate(
+      () =>
+        new Promise((done) => {
+          const out = [],
+            end = performance.now() + 5500;
+          const step = () => {
+            const l = document.getElementById("start-line")?.getBoundingClientRect(),
+              r = document.querySelector("[data-testid=playback-progressbar]")?.getBoundingClientRect();
+            if (l) out.push([l.top, r && r.top, document.documentElement.classList.contains("starting")]);
+            performance.now() < end ? requestAnimationFrame(step) : done(out);
+          };
+          step();
+        }),
+    );
+    const moves = lies.filter((l, i) => i && l[0] !== lies[i - 1][0]).length,
+      name = known ? "known from last time" : "first time ever";
+    check(`${name}: the line ${known ? "stays where it is" : "moves once at most"}`, moves <= (known ? 0 : 1), moves);
+    check(`${name}: and ends up on the real one`, Math.abs(lies.at(-1)[0] - lies.at(-1)[1]) < 1, lies.at(-1));
+    await p.close();
+  }
+
   // --- Spotify is quick, and the line long: the cat still makes it to the end before anything closes
   for (const hops of ["big", "medium", "tiny"]) {
     p = await open(
@@ -282,7 +312,7 @@ const NORMAL = "main:300,bar:700,library:1100,page:1500,picture:2000";
       steps.every((d) => d > -1 && d < 60),
       Math.max(...steps),
     );
-    check(`quick start, ${hops}: still over soon`, last.t < 2900, last.t);
+    check(`quick start, ${hops}: still over soon`, last.t < 3200, last.t);
     await p.evaluate(() => localStorage.clear());
     await p.close();
   }

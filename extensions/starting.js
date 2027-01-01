@@ -17,13 +17,32 @@
   document.body.append(line);
   const put = (left, width, up) => { line.style.left = left + "px"; line.style.width = width + "px"; line.style.bottom = up + "px"; };
   // where the progress bar was last time, or about where it usually is
-  const was = read(KEY), k = innerWidth / was.window;
-  if (k > 0 && was.width > 0) put(was.left * k, was.width * k, was.up); else put(innerWidth * .304, innerWidth * .391, 22);
-  const follow = () => { // the real one, as soon as it's there
+  const was = read(KEY), known = was.window > 0 && was.width > 0;
+  let settled = false; // it lies where the real one is
+  const guess = () => {
+    const k = innerWidth / was.window;
+    if (settled) return;
+    if (known) put(was.left * k, was.width * k, was.up); else put(innerWidth * .304, innerWidth * .391, 22);
+  };
+  guess();
+  addEventListener("resize", guess);
+  const save = r => { try { localStorage.setItem(KEY, JSON.stringify({ window: innerWidth, left: r.left, width: r.width, up: innerHeight - r.bottom })); } catch {} };
+  const follow = r => {
+    if (!r?.width) return;
+    settled = true;
+    put(r.left, r.width, innerHeight - r.bottom);
+    save(r);
+  };
+  // the real one moves up and down while Spotify puts its bar together, so the line doesn't go along with that: it moves
+  // there once, when the real one has stayed put for a while. If it's known from last time, only when all has loaded
+  let spot = "", still = 0;
+  const settle = all => {
     const r = find(BAR)?.getBoundingClientRect();
     if (!r?.width) return false;
-    put(r.left, r.width, innerHeight - r.bottom);
-    try { localStorage.setItem(KEY, JSON.stringify({ window: innerWidth, left: r.left, width: r.width, up: innerHeight - r.bottom })); } catch {}
+    const now = [r.left, r.width, innerHeight - r.bottom].join();
+    still = now === spot ? still + 1 : 0;
+    spot = now;
+    if (still >= 2 && (all || (!known && !settled))) follow(r);
     return true;
   };
 
@@ -82,7 +101,7 @@
     const now = performance.now(), page = find("#main-view main section") && !find('[data-testid="loading-page"]');
     if (page) seen ||= now;
     const late = seen && now - seen > 1500; // some things just don't come: no waiting for those
-    const steps = [!!find("#main"), follow(), late || !!find('#Desktop_LeftSidebar_Id :is([role="row"], [data-encore-id="listRow"])'), !!page, page && (late || !loading())];
+    const steps = [!!find("#main"), settle(+line.dataset.at === 1), late || !!find('#Desktop_LeftSidebar_Id :is([role="row"], [data-encore-id="listRow"])'), !!page, page && (late || !loading())];
     line.dataset.at = Math.max(line.dataset.at || 0, .1 + .9 * steps.filter(Boolean).length / steps.length);
     if (steps.every(Boolean)) ready ||= now;
     const alone = !find("#cat:not([hidden])") || root.matches(".no-cat") || settings.cat === false || calm; // then the line fills by itself
@@ -102,7 +121,12 @@
     eyes?.classList.add("done");
     eyes?.stop();
     for (const t of ["pointerdown", "keydown"]) removeEventListener(t, skip, true);
-    follow();
+    follow(find(BAR)?.getBoundingClientRect());
+    removeEventListener("resize", guess);
+    setTimeout(() => { // where it ended up, for next time
+      const r = find(BAR)?.getBoundingClientRect();
+      if (r?.width && !root.matches(".full-look, .np") && !document.fullscreenElement) save(r);
+    }, 5000);
     root.classList.replace("starting", "opening");
     dispatchEvent(new Event("cs:start")); // the cat goes on as usual
     const bar = find(BAR)?.closest("aside");
